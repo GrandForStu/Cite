@@ -18,6 +18,7 @@
       <li><a href="index.html">Главная</a></li>
       <li><a href="anim.html">Анимация</a></li>
       <li><a href="quiz.html" class="active">Тест</a></li>
+      <li><a href="word.html">Слова</a></li>
       <li><a href="about.html">Про меня</a></li>
     </ul>
   </nav>
@@ -101,10 +102,10 @@ const QUESTIONS = [
   }
 ];
 
-const DELAY_WRONG = 2000;
-const DELAY_OK    = 3000;
-const STEP        = 200;
-const SLIDE       = 900;
+const DELAY_WRONG = 200;
+const DELAY_OK    = 1000;
+const STEP        = 20;
+const SLIDE       = 90;
 const area      = document.getElementById('quiz-area');
 const statusBox = document.getElementById('status');
 const scoreEl   = document.getElementById('score');
@@ -124,7 +125,6 @@ function start() {
   area.innerHTML = '';
   statusBox.hidden = true;
   active = null; answered = 0; score = 0; finished = false;
-
   items = shuffle(QUESTIONS).map((q, i) => {
     const wrap = document.createElement('div');
     wrap.className = 'q-item';
@@ -138,6 +138,8 @@ function start() {
     el.addEventListener('click', () => onQuestion(item));
     return item;
   });
+console.log(items.map(i => i.q));
+
   refresh();
 }
 
@@ -168,6 +170,7 @@ function openQuestion(item) {
     row.append(b);
   });
   item.wrap.append(row);
+  console.log(item.q.answers);
 }
 
 function pick(item, row, block, ans) {
@@ -188,7 +191,7 @@ function pick(item, row, block, ans) {
 function leave(item, row, picked, ok) {
   const marker = document.createElement('span');
   marker.className = 'marker ' + (ok ? 'ok' : 'bad');
-  marker.textContent = ok ? '✔' : 'X';
+  marker.textContent = ok ? '+' : '-';
   item.el.append(marker);
 
   const movers = [...row.children].filter(b => !(ok && b === picked)).reverse();
@@ -237,7 +240,7 @@ function toggleReview(item) {
   const box = document.createElement('div');
   box.className = 'review';
   box.innerHTML = `<p><b>${right.length > 1 ? 'Правильные ответы' : 'Правильный ответ'}</b></p>`
-    + right.map(a => `<p class="r-ans">✔ ${a.t}</p>`).join('')
+    + right.map(a => `<p class="r-ans">+ ${a.t}</p>`).join('')
     + [...new Set(right.map(a => a.e))].map(e => `<p>${e}</p>`).join('');
   item.wrap.append(box);
   item.review = box;

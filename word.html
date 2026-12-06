@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тест — Мой сайт</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jura:wght@400;600&family=Noto+Serif&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/word.css">
+</head>
+
+<body>
+
+<header class="site-header">
+  <a class="brand" href="index.html">Мой Сайт<span class="logo" aria-hidden="true"></span></a>
+  <nav aria-label="Основное меню">
+    <ul>
+      <li><a href="index.html">Главная</a></li>
+      <li><a href="anim.html">Анимация</a></li>
+      <li><a href="quiz.html">Тест</a></li>
+      <li><a href="word.html" class="active">Слова</a></li>
+      <li><a href="about.html">Про меня</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+<div id="bl3"></div>
+<div class="cont_bl">
+<div id="bl2"></div>
+<div id="bl1">
+    <div class="inputs">
+        <button id="splitbtn">Разобрать</button>
+        <input type="text" id="inputext">
+
+
+    </div>
+</div>
+</div>
+</main>
+
+<footer>
+  &copy; 2026 Мой сайт
+</footer>
+
+<script>
+const textstr = document.getElementById('inputext');
+const splitbtn = document.getElementById('splitbtn');
+const frBlock = document.getElementById('bl1');
+const scBlock = document.getElementById('bl2');
+const trdBlock = document.getElementById('bl3');
+const mainContainer = document.querySelector('main');
+let activeItem = null;
+let offsetX = 0, offsetY = 0;
+let isDragging = false;
+let initialItemsOrder = [];
+const batchColor = randomColor();
+function randomColor() {
+  const h = Math.floor(Math.random() * 360);
+  return `hsl(${h}, 70%, 45%)`;
+}
+
+splitbtn.addEventListener('click', () => {
+  frBlock.querySelectorAll('.bullet').forEach(b => b.remove());
+  scBlock.innerHTML = '';
+  trdBlock.textContent = '';
+  initialItemsOrder = [];
+  let low = [],up = [], num = [];
+
+
+
+  const words = textstr.value.split('-').map(s => s.trim()).filter(Boolean);
+  words.forEach(part => {
+                 if (!isNaN(part)) {
+                     num.push(part);
+                 } else if (part === part.toLowerCase()) {
+                     low.push(part);
+                 } else {
+                     up.push(part);
+                 }
+             });
+  low.sort((a, b) => a.localeCompare(b));
+              up.sort((a, b) => a.localeCompare(b));
+              num.sort((a, b) => a - b);
+afwords = [];
+ low.forEach((word, index) => afwords.push(`a${index + 1} ${word}`));
+            up.forEach((word, index) => afwords.push(`b${index + 1} ${word}`));
+            num.forEach((num, index) => afwords.push(`n${index + 1} ${num}`));
+  afwords.forEach((word, i) => {
+    const bul = document.createElement('div');
+    bul.className = 'bullet in-scBlock';
+    bul.textContent = word;
+    bul.dataset.order = i;
+    bul.style.backgroundColor = batchColor;
+
+    bul.addEventListener('mousedown', startDrag);
+    bul.addEventListener('click', () => {
+      if (isDragging) return;
+      if (bul.parentElement === frBlock) {
+        const c = randomColor();
+        bul.style.backgroundColor = c;
+
+        const span = document.createElement('span');
+        span.textContent = bul.textContent.slice(3);
+        span.style.color = c;
+        trdBlock.appendChild(span);
+      }
+    });
+
+    initialItemsOrder.push(bul);
+    scBlock.appendChild(bul);
+  });
+});
+
+function startDrag(e) {
+  e.preventDefault();
+  activeItem = this;
+  isDragging = false;
+
+  const rect = activeItem.getBoundingClientRect();
+  offsetX = e.clientX - rect.left;
+  offsetY = e.clientY - rect.top;
+
+  document.addEventListener('mousemove', onDrag);
+  document.addEventListener('mouseup', stopDrag);
+}
+
+function onDrag(e) {
+  if (!activeItem) return;
+
+  if (!isDragging) {
+    isDragging = true;
+    activeItem.classList.remove('in-frBlock', 'in-scBlock');
+    activeItem.classList.add('dragging');
+    mainContainer.appendChild(activeItem);
+  }
+
+  const p = mainContainer.getBoundingClientRect();
+  activeItem.style.left = (e.clientX - p.left - offsetX) + 'px';
+  activeItem.style.top  = (e.clientY - p.top  - offsetY) + 'px';
+  activeItem.style.backgroundColor = randomColor();
+}
+
+function isInside(item, el) {
+  const a = item.getBoundingClientRect();
+  const b = el.getBoundingClientRect();
+  return a.left   >= b.left  &&
+         a.right  <= b.right &&
+         a.top    >= b.top   &&
+         a.bottom <= b.bottom;
+}
+
+function returnToscBlock(item) {
+  item.style.backgroundColor = batchColor;
+  item.classList.remove('dragging', 'in-frBlock');
+  item.classList.add('in-scBlock');
+  item.style.left = '';
+  item.style.top = '';
+
+  const order = +item.dataset.order;
+  const next = initialItemsOrder.find(
+    el => +el.dataset.order > order && el.parentElement === scBlock
+  );
+  scBlock.insertBefore(item, next || null);   // null = в конец
+}
+
+function stopDrag(e) {
+  document.removeEventListener('mousemove', onDrag);
+  document.removeEventListener('mouseup', stopDrag);
+
+  if (!activeItem) return;
+
+  if (isDragging) {
+    if (isInside(activeItem, frBlock)) {
+      const r = frBlock.getBoundingClientRect();
+      const a = activeItem.getBoundingClientRect();   // до appendChild
+
+      activeItem.classList.remove('dragging', 'in-scBlock');
+      activeItem.classList.add('in-frBlock');
+      activeItem.style.left = (a.left - r.left) + 'px';
+      activeItem.style.top  = (a.top  - r.top)  + 'px';
+      activeItem.style.backgroundColor = randomColor();
+      frBlock.appendChild(activeItem);
+    }
+
+     else {
+      //this.style.backgroundColor = batchColor;
+      returnToscBlock(activeItem);
+    }
+  }
+
+  setTimeout(() => {
+    isDragging = false;
+    activeItem = null;
+  }, 50);
+}
+
+</script>
+</body>
+</html>

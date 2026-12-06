@@ -1,0 +1,79 @@
+main{position: relative;}
+.inputs{margin-top: -35px;
+}
+input
+{
+    width:600px;
+    background-color: #aaa ;
+
+}
+button{
+   background-color: #ccc ;
+}
+.bullet{
+    font-size: 14px;
+        text-align: center;
+            width: max-content;
+    min-width: 100px;
+    height: 25px;
+    position: relative;
+    padding: -5px 20px;
+    border-radius: 50% 0px 0px 50%;
+    display: inline-block;
+    background-color: darksalmon;
+    white-space: nowrap;
+}
+.bullet.in-frBlock {
+            position: absolute;
+            z-index: 100;
+        }
+
+.bullet.in-scBlock {
+            position: relative;}
+.bullet.dragging{
+    position: absolute;
+z-index:9999;
+
+}
+
+#bl3{
+    width: 92%;
+    height: 80px;
+    background-color: #fff;
+    border: 2px solid #000;
+    margin-bottom: 10px;
+
+    }
+.cont_bl{
+    position: relative;
+    display: flex;
+    height:300px;
+    gap:20px;
+}
+
+#bl2{
+    align-items: flex-start    ;
+    width:30%;
+    background-color: #fff;
+    border: 2px solid #000;
+    padding: 50px;
+    gap: 10px;
+    display: flex;
+    flex-direction: column;
+    position:relative;
+
+}
+#bl1{
+    width:60%;
+    background-color: #fff;
+    border: 2px solid #000;
+    padding: 50px;
+    gap: 5px;
+    diplay:flex;
+    flex-direction: column;
+    position:relative;
+}
+#bl1 .inputs{
+    display: flex;
+    gap: 10px;
+}

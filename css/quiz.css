@@ -1,5 +1,5 @@
 .quiz {
-  --accent: #e91e8c;
+  --accent: #00685A;
   --line: #333;
   --ok: #2e9e4f;
   --bad: #d32f2f;
@@ -29,7 +29,6 @@
 .quiz .quiz-area { display: flex; flex-direction: column; gap: 4px; }
 .quiz .q-item { overflow: hidden; padding: 8px; }  /* прячет «уехавшие» блоки */
 
-/* Общий вид блоков: рамка --bw, padding подстраивается, размер не прыгает */
 .quiz .block {
   --bw: 2px;
   border: var(--bw) solid var(--line);
@@ -41,9 +40,9 @@
   transition: border-width .15s, padding .15s, transform .15s,
               flex-grow .5s, background .3s, border-color .3s;
 }
-.quiz .block:hover { --bw: 5px; }                          /* рамка увеличивается */
+.quiz .block:hover { --bw: 5px; }
 .quiz .block:active,
-.quiz .block.picked { transform: scale(1.04); }            /* нажатие */
+.quiz .block.picked { transform: scale(1.04); }
 
 
 .quiz .question { display: flex; align-items: center; gap: 12px; }
