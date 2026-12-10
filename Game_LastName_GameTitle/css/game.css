@@ -11,8 +11,6 @@
 @keyframes gflick { 0%, 100% { transform: scale(1, .85); } 50% { transform: scale(.9, 1.15); } }
 
 /* Таймер: виден первые секунды, затем гаснет */
-.clock { position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
-         font: 600 56px 'Jura', monospace; color: #fff; text-shadow: 0 0 16px rgba(120, 160, 255, .6); transition: color .3s; }
 .clock.dim { color: #55607a; text-shadow: none; }
 .clock.ok  { color: #5ee08a; }
 .clock.bad { color: #ff7a7a; }
@@ -59,3 +57,25 @@
 .rtime.low { color: #ff7a7a; }
 .aim { fill: none; stroke: rgba(255, 255, 255, .55); stroke-width: 1.5; stroke-dasharray: 3 3; pointer-events: none; }
 .fin-ring { fill: rgba(94, 224, 138, .12); stroke: #5ee08a; stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: ringpulse 1.2s ease-in-out infinite; }
+
+/* ---- Уровень 1: поле на весь экран, таймер в углу, целевое время крупно ---- */
+body.wide .wrap { max-width: none; padding-left: 20px; padding-right: 20px; padding-bottom: 16px; }
+body.wide .hud, body.wide .question { max-width: 868px; margin-left: auto; margin-right: auto; }   /* панель остаётся как была */
+.arena.big { min-height: 480px; }
+.arena.big .space-svg { height: 100%; }
+
+.corner { position: absolute; top: 14px; right: 22px; text-align: right; }
+.clabel { font: 600 clamp(11px, 1.6vmin, 16px) 'Jura', sans-serif; letter-spacing: .18em; color: #8d9ab3; }
+.clock { font: 600 clamp(34px, 5.5vmin, 64px)/1.1 'Jura', monospace; font-variant-numeric: tabular-nums; color: #fff;
+         text-shadow: 0 0 16px rgba(120, 160, 255, .6); transition: color .3s; }
+
+.target { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: min(90%, 720px); text-align: center; }
+.tlabel { font: 600 clamp(12px, 1.8vmin, 18px) 'Jura', sans-serif; letter-spacing: .25em; color: #ffd84a; }
+.tvalue { font: 700 clamp(64px, 12vmin, 150px)/1 'Jura', monospace; font-variant-numeric: tabular-nums; color: #ffd84a;
+          text-shadow: 0 0 26px rgba(255, 216, 74, .55); animation: tglow 2.4s ease-in-out infinite; }
+.tunit { margin-left: .18em; font-size: .32em; color: #cfd8ea; text-shadow: none; }
+@keyframes tglow { 50% { text-shadow: 0 0 44px rgba(255, 216, 74, .85); } }
+.target .hint { position: static; margin-top: 6px; }
+
+.arena.big .verdict { bottom: 108px; font-size: clamp(18px, 2.4vmin, 28px); }
+.arena.big .stopbtn { width: 360px; left: calc(50% - 180px); bottom: 28px; padding: 16px 0; font-size: 1.4em; }

@@ -53,43 +53,51 @@ const PLANETS = [
   { n: 'Нептун',   c1: '#7aa8ff', c2: '#243a9c', r: 38 }
 ];
 let lastTarget = null;
-const starsSvg = n => Array.from({ length: n }, () =>
-  `<circle cx="${Math.round(Math.random() * 800)}" cy="${Math.round(Math.random() * 420)}" r="${(0.5 + Math.random() * 1.2).toFixed(1)}" fill="#fff" opacity="${(0.3 + Math.random() * 0.6).toFixed(2)}"/>`).join('');
+const starsSvg = (n, W = 800, H = 420) => Array.from({ length: n }, () =>
+  `<circle cx="${Math.round(Math.random() * W)}" cy="${Math.round(Math.random() * H)}" r="${(0.5 + Math.random() * 1.2).toFixed(1)}" fill="#fff" opacity="${(0.3 + Math.random() * 0.6).toFixed(2)}"/>`).join('');
 
 /* Уровень = { mount(arena, L, api) -> текст вопроса }
    L — настройки уровня (с учётом сложности), api.answer(ok, точность 0..1, пауза мс) — сообщить результат раунда,
    api.hideClock(true) — спрятать общий таймер, api.cleanup(fn) — что сделать при завершении раунда */
 const LEVELS = [
-  { // Уровень 1: ракета летит по орбите, таймер виден первые секунды — дальше считаем в уме.
+  { // Уровень 1: ракета летит по орбите, таймер (с миллисекундами) виден первые секунды — дальше считаем в уме.
+    // Поле на весь экран: целевое время крупно сверху по центру, таймер — в углу.
     // События: click по кнопке «СТОП» и keydown (пробел)
     mount(arena, L, api) {
-      // Случайная цель, планета, форма и направление орбиты, период обращения
+      // Случайная цель из набора сложности, подряд не повторяется
       let target; do { target = rnd(L.targets); } while (target === lastTarget && L.targets.length > 1);
       lastTarget = target;
-      const p = rnd(PLANETS);
-      const cx = 330 + Math.random() * 140, cy = 190 + Math.random() * 40;
-      const rx = 150 + Math.random() * 50,  ry = 70 + Math.random() * 30;
+      const text = `Останови ракету ровно через ${target} с. Таймер виден только первые ${L.show} с — дальше считай про себя`;
+      $('question').textContent = text;   // сразу, чтобы высота панели не менялась после расчёта размера поля
+
+      // Поле во всё окно: высота — остаток экрана под панелью
+      arena.classList.add('space', 'big');
+      arena.style.height = Math.max(480, innerHeight - arena.getBoundingClientRect().top - 20) + 'px';
+      const W = arena.clientWidth, H = arena.clientHeight;
+      const sc = Math.min(2.2, Math.max(0.8, Math.min(W / 800, H / 420)));   // масштаб размеров под размер поля
+      const rs = 0.15 * (0.7 + 0.3 * sc);                                    // размер ракеты
+
+      // Случайные планета, форма и направление орбиты, период обращения
+      const p = rnd(PLANETS), pr = p.r * sc;
+      const cx = W * (0.4 + Math.random() * 0.2), cy = H * (0.54 + Math.random() * 0.06);
+      const rx = W * (0.15 + Math.random() * 0.08), ry = H * (0.13 + Math.random() * 0.05);
       const dir = Math.random() < 0.5 ? 1 : -1;
       const period = (4.5 + Math.random() * 3.5) / L.speed;
       let th = Math.random() * Math.PI * 2;
 
-      let stars = '';
-      for (let i = 0; i < 70; i++)
-        stars += `<circle cx="${Math.round(Math.random() * 800)}" cy="${Math.round(Math.random() * 420)}" r="${(0.5 + Math.random() * 1.2).toFixed(1)}" fill="#fff" opacity="${(0.3 + Math.random() * 0.6).toFixed(2)}"/>`;
-
-      arena.classList.add('space');
       arena.innerHTML = `
-        <svg class="space-svg" viewBox="0 0 800 420">
+        <svg class="space-svg" viewBox="0 0 ${W} ${H}">
           <defs><radialGradient id="pg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${p.c1}"/><stop offset="1" stop-color="${p.c2}"/></radialGradient>
                 <linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbd0"/><stop offset=".4" stop-color="#ffb02e"/><stop offset="1" stop-color="#ff3b0a" stop-opacity="0"/></linearGradient></defs>
-          ${stars}
+          ${starsSvg(Math.round(W * H / 5000), W, H)}
           <ellipse class="orbit" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>
-          <g id="planet"><circle cx="${cx}" cy="${cy}" r="${p.r}" fill="url(#pg)"/>
-            <text class="plabel" x="${cx}" y="${cy + p.r + 20}">${p.n}</text></g>
+          <g id="planet"><circle cx="${cx}" cy="${cy}" r="${pr}" fill="url(#pg)"/>
+            <text class="plabel" x="${cx}" y="${cy + pr + 22 * sc}" style="font-size:${Math.round(15 * sc)}px">${p.n}</text></g>
           <g id="ship"><path class="gflame" d="M196 540 H236 C236 620 226 700 216 780 C206 700 196 620 196 540 Z" fill="url(#gf)"/>${ROCKET_BODY}</g>
         </svg>
-        <div class="clock dim" id="clock">0</div>
-        <div class="hint" id="hint">Приготовьтесь…</div>
+        <div class="corner"><div class="clabel">ТАЙМЕР</div><div class="clock dim" id="clock">0.000</div></div>
+        <div class="target"><div class="tlabel">ЦЕЛЕВОЕ ВРЕМЯ</div><div class="tvalue">${target}.000<span class="tunit">с</span></div>
+          <div class="hint" id="hint">Приготовьтесь…</div></div>
         <div class="verdict" id="verdict"></div>
         <button class="btn stopbtn" id="stop" type="button" disabled>СТОП (пробел)</button>`;
       const svg = arena.querySelector('svg'), ship = $('ship'), planet = $('planet');
@@ -102,21 +110,21 @@ const LEVELS = [
         const x = cx + rx * Math.cos(th), y = cy + ry * Math.sin(th);
         const vx = -dir * rx * Math.sin(th), vy = dir * ry * Math.cos(th);
         const phi = Math.atan2(vx, -vy) * 180 / Math.PI;
-        ship.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${phi.toFixed(1)}) scale(0.15) translate(-216 -295)`);
+        ship.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${phi.toFixed(1)}) scale(${rs.toFixed(3)}) translate(-216 -295)`);
         const back = Math.sin(th) < 0;
         if (back !== behind) { behind = back; back ? svg.insertBefore(ship, planet) : svg.appendChild(ship); }
       }
       place();
 
-      let t0 = null, stopped = false, last = performance.now(), raf = 0;
+      let t0 = null, stopped = false, hiddenNow = false, last = performance.now(), raf = 0;
       function frame(now) {
         th += dir * ((now - last) / 1000) * 2 * Math.PI / period; last = now;
         place();
         if (t0 !== null && !stopped) {
           const t = Math.max(0, (now - t0) / 1000);
-          clock.textContent = t < L.show ? Math.floor(t) : '· · ·';
-          clock.classList.toggle('dim', t >= L.show);
-          if (t > target + 4) end(t, true);            // слишком долго ждали
+          if (t < L.show) clock.textContent = t.toFixed(3);                 // секунды.миллисекунды
+          else if (!hiddenNow) { hiddenNow = true; clock.textContent = '?.???'; clock.classList.add('dim'); }
+          if (t > target + 4) end(t, true);                                  // слишком долго ждали
         }
         raf = requestAnimationFrame(frame);
       }
@@ -132,11 +140,11 @@ const LEVELS = [
         if (stopped) return;
         stopped = true; stopBtn.disabled = true;
         const err = t - target, abs = Math.abs(err), good = !late && abs <= L.tol;
-        clock.textContent = t.toFixed(2);
+        clock.textContent = t.toFixed(3);
         clock.classList.remove('dim'); clock.classList.add(good ? 'ok' : 'bad');
         const word = late ? 'Время вышло — ракета не дождалась'
           : abs <= L.tol * 0.35 ? 'В точку!' : good ? 'Засчитано' : err < 0 ? 'Слишком рано' : 'Слишком поздно';
-        verdict.textContent = `${word} · цель ${target} с · отклонение ${err > 0 ? '+' : ''}${err.toFixed(2)} с`;
+        verdict.textContent = `${word} · цель ${target} с · отклонение ${err > 0 ? '+' : ''}${err.toFixed(3)} с`;
         api.answer(good, good ? 1 - abs / L.tol : 0, 2300);
       }
       const stop = () => { if (t0 !== null && !stopped) end((performance.now() - t0) / 1000, false); };
@@ -145,7 +153,7 @@ const LEVELS = [
       document.addEventListener('keydown', onKey);
       api.cleanup(() => { clearTimeout(startTimer); cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey); });
 
-      return `Останови ракету ровно через ${target} с. Таймер виден только первые ${L.show} с — дальше считай про себя`;
+      return text;
     }
   },
   { // Уровень 2: зажмите мышь на ракете и проведите маршрут через маяки по порядку.
@@ -482,7 +490,8 @@ function nextRound() {
   runCleanups();
   locked = false; clockHidden = false;
   const arena = $('arena');
-  arena.className = 'arena'; arena.innerHTML = '';
+  arena.className = 'arena'; arena.innerHTML = ''; arena.style.height = '';
+  document.body.classList.toggle('wide', li === 0);   // уровень 1 — поле во всё окно
   $('question').textContent = LEVELS[li].mount(arena, lvl(), api);
   hud();
 }
