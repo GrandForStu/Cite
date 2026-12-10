@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Заставка</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jura:wght@400;600&family=Noto+Serif&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/splash.css">
+</head>
+<body class="night">
+<div id="sitebar"></div>
+
+<main class="stage">
+  <section class="panel">
+    <h1 id="title"></h1>
+    <p class="lead">3 уровня. Чем выше уровень, тем быстрее и дороже. Верный ответ даёт баллы, ошибка — штраф.
+       На каждом уровне ограничено время, Esc завершает уровень. Следующий уровень открывается после успешного прохождения предыдущего.</p>
+    <!-- Мини-авторизация -->
+    <form id="form">
+      <input type="text" id="name" maxlength="15" placeholder="Ваше имя" autocomplete="off">
+      <button class="btn" id="play" type="submit">Играть</button>
+      <div class="error" id="err"></div>
+    </form>
+    <a class="link" href="rating.html">Рейтинг игроков</a>
+  </section>
+</main>
+
+
+<script src="js/common.js"></script>
+<script>renderSiteBar();</script>
+<script src="js/scene.js"></script>
+<script>
+document.getElementById('title').textContent = TITLE;
+const input = document.getElementById('name');
+input.value = Store.get('player', '') || '';
+
+
+/* ================= ЗАПУСК ПО КНОПКЕ «ИГРАТЬ» ================= */
+let launching = false;
+document.getElementById('form').addEventListener('submit', e => {
+  e.preventDefault();
+  if (launching) return;
+  const name = input.value.trim();
+  if (name.length < 2) { document.getElementById('err').textContent = 'Введите имя (минимум 2 символа)'; return; }
+  launching = true;
+  Store.set('player', name);   // запоминаем игрока
+  Store.del('last');           // сбрасываем прошлый результат
+  document.getElementById('play').disabled = true;
+  document.getElementById('err').textContent = '';
+  document.body.classList.add('ignite');                              // огонь сильнее, ракета дрожит
+  setTimeout(() => document.body.classList.add('fly'), 1100);         // взлёт
+  setTimeout(() => { location.href = 'levels.html'; }, 4000);         // ракета улетела — выбор уровня
+});
+</script>
+</body>
+</html>

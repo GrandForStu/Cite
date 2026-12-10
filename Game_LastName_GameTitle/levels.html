@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Выбор уровня</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jura:wght@400;600&family=Noto+Serif&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/splash.css">
+</head>
+<body class="night scroll">
+<div id="sitebar"></div>
+<div class="wrap">
+  <nav class="gnav"><a href="index.html">Заставка</a><a href="levels.html" class="cur">Уровни</a><a href="rating.html">Рейтинг</a></nav>
+  <div class="card">
+    <h1>Выбор уровня</h1>
+    <p class="muted">Игрок: <b id="who"></b> · <a href="index.html">сменить имя</a></p>
+    <p class="muted">Следующий уровень откроется после успешного прохождения предыдущего.</p>
+    <div class="levels" id="levels"></div>
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script>renderSiteBar();</script>
+<script>
+const player = Store.get('player', null);
+if (!player) showProblem(NO_PLAYER, 'index.html', 'На заставку');
+document.getElementById('who').textContent = player;
+
+const prog = Store.prog(player);
+const grid = document.getElementById('levels');
+
+// Карточки уровней создаются динамически из настроек CFG
+CFG.levels.forEach((L, i) => {
+  const state = L.soon ? 'soon' : prog.passed >= i + 1 ? 'passed' : (i <= prog.passed ? 'open' : 'locked');
+  const card = document.createElement(state === 'locked' || state === 'soon' ? 'div' : 'a');
+  card.className = 'lvl ' + state;
+  const note = { locked: '🔒 Сначала пройдите предыдущий уровень',
+                 open: 'Доступен · сложность выбирается перед стартом',
+                 soon: 'Скоро',
+                 passed: 'Пройден · лучший счёт: ' + (prog.best[i + 1] || 0) }[state];
+  card.innerHTML = `<div class="lvl-num">${i + 1}</div><h3>${L.title}</h3>
+    <p>${L.info}</p>
+    <p><b>${note}</b></p>`;
+  if (state === 'open' || state === 'passed') card.href = 'game.html?level=' + (i + 1);
+  grid.append(card);
+});
+</script>
+</body>
+</html>
