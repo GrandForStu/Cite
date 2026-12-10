@@ -53,3 +53,9 @@
 .night .hud { gap: 8px 14px; align-items: center; }
 .night .hud .btn { padding: 5px 12px; font-size: .9em; }
 .night .hud { font-size: .92em; gap: 6px 12px; padding: 12px 16px; }
+
+/* ---- Уровень 3: лавируй за курсором ---- */
+.rtime { position: absolute; top: 10px; right: 16px; font: 600 22px 'Jura', sans-serif; color: #cfd8ea; }
+.rtime.low { color: #ff7a7a; }
+.aim { fill: none; stroke: rgba(255, 255, 255, .55); stroke-width: 1.5; stroke-dasharray: 3 3; pointer-events: none; }
+.fin-ring { fill: rgba(94, 224, 138, .12); stroke: #5ee08a; stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: ringpulse 1.2s ease-in-out infinite; }

@@ -304,6 +304,144 @@ const LEVELS = [
 
       return `Проведи ракету через маяки по порядку (1 → ${seq.length}), не задевай астероиды и не потрать всё топливо`;
     }
+  },
+  { // Уровень 3: ракета летит за курсором мыши, а её скорость периодически меняется.
+    // Нужно лавировать между планетами и дрейфующими астероидами и долететь до финиша.
+    // События: pointermove / pointerdown (мышь и касание), анимация движения
+    mount(arena, L, api) {
+      const W = 800, H = 420, R_SHIP = 11, R_FIN = 26;
+      const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+      const start = { x: 50, y: 100 + Math.random() * 220 };
+      const fin   = { x: 735, y: 90 + Math.random() * 240 };
+
+      // Планеты (неподвижные): случайные места с зазорами, чтобы между ними можно было пролететь
+      const planets = [];
+      for (const p of shuffle(PLANETS).slice(0, L.planets)) {
+        for (let tries = 0; tries < 200; tries++) {
+          const r = p.r * 1.1, c = { x: 170 + Math.random() * 450, y: 60 + Math.random() * 300, r, look: p };
+          if (dist(c, start) < r + 90 || dist(c, fin) < r + 90) continue;
+          if (planets.some(o => dist(c, o) < o.r + r + 70)) continue;
+          planets.push(c); break;
+        }
+      }
+      // Астероиды: дрейфуют в случайных направлениях, отскакивают от краёв и планет
+      const asts = [];
+      for (let tries = 0; asts.length < L.rocks && tries < 400; tries++) {
+        const r = 12 + Math.random() * 8, a = { x: 80 + Math.random() * 640, y: 40 + Math.random() * 340, r };
+        if (dist(a, start) < 110 || dist(a, fin) < 110) continue;
+        if (planets.some(o => dist(a, o) < o.r + r + 25)) continue;
+        if (asts.some(o => dist(a, o) < o.r + r + 20)) continue;
+        const ang = Math.random() * Math.PI * 2, sp = 38 * L.speed * (0.7 + Math.random() * 0.6);
+        a.vx = Math.cos(ang) * sp; a.vy = Math.sin(ang) * sp; a.rot = Math.random() * 360; a.w = (Math.random() - 0.5) * 120;
+        asts.push(a);
+      }
+      const rockSvg = a => {
+        let pts = '';
+        for (let k = 0; k < 9; k++) {
+          const ang = k * 2 * Math.PI / 9, rr = a.r * (0.78 + Math.random() * 0.4);
+          pts += `${(rr * Math.cos(ang)).toFixed(1)},${(rr * Math.sin(ang)).toFixed(1)} `;
+        }
+        return `<g class="ast"><polygon class="rock" points="${pts}"/></g>`;
+      };
+
+      arena.classList.add('space');
+      arena.innerHTML = `
+        <svg class="space-svg draw" viewBox="0 0 ${W} ${H}">
+          <defs>
+            ${planets.map((c, k) => `<radialGradient id="pg${k}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${c.look.c1}"/><stop offset="1" stop-color="${c.look.c2}"/></radialGradient>`).join('')}
+            <radialGradient id="rk" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8a8f9c"/><stop offset="1" stop-color="#4a4e5a"/></radialGradient>
+            <linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbd0"/><stop offset=".4" stop-color="#ffb02e"/><stop offset="1" stop-color="#ff3b0a" stop-opacity="0"/></linearGradient>
+          </defs>
+          ${starsSvg(70)}
+          ${planets.map((c, k) => `<circle class="planet" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${c.r.toFixed(1)}" fill="url(#pg${k})"/>`).join('')}
+          ${asts.map(rockSvg).join('')}
+          <g class="finish"><circle class="fin-ring" cx="${fin.x.toFixed(1)}" cy="${fin.y.toFixed(1)}" r="30"/>
+            <circle cx="${fin.x.toFixed(1)}" cy="${fin.y.toFixed(1)}" r="14" fill="rgba(94,224,138,.35)"/>
+            <text class="plabel" x="${fin.x.toFixed(1)}" y="${(fin.y + 50).toFixed(1)}">ФИНИШ</text></g>
+          <circle class="aim" id="aim" cx="${start.x}" cy="${start.y}" r="9"/>
+          <g id="ship" class="ship"><g id="flameg"><path class="gflame" d="M196 540 H236 C236 620 226 700 216 780 C206 700 196 620 196 540 Z" fill="url(#gf)"/></g>${ROCKET_BODY}</g>
+        </svg>
+        <div class="fuel"><span>Тяга</span><div class="fuel-bar"><i id="thrustFill"></i></div></div>
+        <div class="rtime" id="rtime"></div>
+        <div class="hint" id="hint" style="top:44px">Приготовьтесь…</div>
+        <div class="verdict" id="verdict"></div>`;
+      const svg = arena.querySelector('svg'), ship = $('ship'), flameg = $('flameg'), aim = $('aim');
+      const thrustFill = $('thrustFill'), rtime = $('rtime'), hint = $('hint'), verdict = $('verdict');
+      const astEls = [...arena.querySelectorAll('.ast')];
+
+      let state = 'ready', t = 0, tLeft = L.roundTime, heading = 90, raf = 0;      // ready → play → done
+      let mouse = { ...start }, pos = { ...start };
+      const period = 4.6 / L.speed, phi0 = Math.random() * Math.PI * 2;           // ритм смены скорости
+      const pt = e => {
+        const r = svg.getBoundingClientRect();
+        return { x: Math.min(W, Math.max(0, (e.clientX - r.left) * W / r.width)), y: Math.min(H, Math.max(0, (e.clientY - r.top) * H / r.height)) };
+      };
+      const draw = k => {
+        ship.setAttribute('transform', `translate(${pos.x.toFixed(1)} ${pos.y.toFixed(1)}) rotate(${heading.toFixed(1)}) scale(0.15) translate(-216 -295)`);
+        flameg.setAttribute('transform', `translate(0 540) scale(1 ${(0.45 + 1.1 * k).toFixed(2)}) translate(0 -540)`);   // чем быстрее, тем длиннее пламя
+        aim.setAttribute('cx', mouse.x.toFixed(1)); aim.setAttribute('cy', mouse.y.toFixed(1));
+        asts.forEach((a, i) => astEls[i].setAttribute('transform', `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${a.rot.toFixed(0)})`));
+        thrustFill.style.width = (100 * k) + '%';
+        thrustFill.style.background = k > 0.66 ? '#ff7a3a' : k > 0.33 ? '#ffd84a' : '#4aa3ff';
+      };
+      const finish = (good, acc, text) => { state = 'done'; verdict.textContent = text; api.answer(good, acc, 2300); };
+      const crash = what => {
+        state = 'done'; ship.style.opacity = 0;
+        svg.insertAdjacentHTML('beforeend', `<circle class="boom" cx="${pos.x.toFixed(1)}" cy="${pos.y.toFixed(1)}" r="14"/>`);
+        finish(false, 0, `Столкновение с ${what}!`);
+      };
+
+      let last = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        let k = 0.5 - 0.5 * Math.cos(2 * Math.PI * t / period + phi0);                 // 0 … 1: насколько сейчас «жмёт» двигатель
+        if (state === 'play') {
+          t += dt; tLeft -= dt;
+          k = 0.5 - 0.5 * Math.cos(2 * Math.PI * t / period + phi0);
+          const v = L.vmin + (L.vmax - L.vmin) * k;
+          // Ракета движется к курсору со скоростью v; поворачивается по ходу движения
+          const dx = mouse.x - pos.x, dy = mouse.y - pos.y, d = Math.hypot(dx, dy);
+          if (d > 0.5) {
+            const s = Math.min(d, v * dt);
+            pos.x += dx / d * s; pos.y += dy / d * s;
+            if (s > 0.2) heading += (((Math.atan2(dx, -dy) * 180 / Math.PI - heading + 540) % 360) - 180) * 0.18;
+          }
+          // Астероиды дрейфуют, отражаясь от краёв и планет
+          for (const a of asts) {
+            a.x += a.vx * dt; a.y += a.vy * dt; a.rot += a.w * dt;
+            if (a.x < a.r) { a.x = a.r; a.vx = Math.abs(a.vx); } else if (a.x > W - a.r) { a.x = W - a.r; a.vx = -Math.abs(a.vx); }
+            if (a.y < a.r) { a.y = a.r; a.vy = Math.abs(a.vy); } else if (a.y > H - a.r) { a.y = H - a.r; a.vy = -Math.abs(a.vy); }
+            for (const p of planets) {
+              const dd = dist(a, p) || 1, min = p.r + a.r;
+              if (dd < min) {
+                const nx = (a.x - p.x) / dd, ny = (a.y - p.y) / dd, dot = a.vx * nx + a.vy * ny;
+                if (dot < 0) { a.vx -= 2 * dot * nx; a.vy -= 2 * dot * ny; }
+                a.x = p.x + nx * min; a.y = p.y + ny * min;
+              }
+            }
+          }
+          rtime.textContent = Math.max(0, Math.ceil(tLeft)) + ' с';
+          rtime.classList.toggle('low', tLeft < 5);
+          // Что случилось: финиш, авария или время вышло
+          if (dist(pos, fin) < R_FIN) finish(true, Math.min(1, Math.max(0, tLeft / L.roundTime)), `Финиш! Осталось ${tLeft.toFixed(1)} с`);
+          else if (planets.some(p => dist(pos, p) < p.r + R_SHIP - 2)) crash('планетой');
+          else if (asts.some(a => dist(pos, a) < a.r + R_SHIP - 2)) crash('астероидом');
+          else if (tLeft <= 0) finish(false, 0, 'Время вышло — ракета не долетела');
+        }
+        draw(k);
+        raf = requestAnimationFrame(frame);
+      }
+      raf = requestAnimationFrame(frame);
+      rtime.textContent = L.roundTime + ' с';
+
+      const startTimer = setTimeout(() => { state = 'play'; hint.textContent = 'Ведите курсор — ракета летит за ним, а её скорость меняется'; }, 1200);
+      const follow = e => { mouse = pt(e); if (state === 'play') hint.classList.add('off'); };
+      svg.addEventListener('pointermove', follow);
+      svg.addEventListener('pointerdown', follow);
+      api.cleanup(() => { clearTimeout(startTimer); cancelAnimationFrame(raf); });
+
+      return 'Долети до финиша, не задев планеты и астероиды. Ракета следует за курсором, а её скорость периодически меняется';
+    }
   }
 ];
 
@@ -382,7 +520,8 @@ function endLevel(reason) {   // reason: 'done' | 'time' | 'quit'
                        [['К итогам', () => finishGame('lose', reason)]]);
   else if (li < READY - 1) overlay('Уровень пройден!', info,
                        [['Следующий уровень', () => { li++; startLevel(); }], ['Завершить игру', () => finishGame('stop', 'done')]]);
-  else overlay('Уровень пройден!', info + '<br>Остальные уровни в разработке', [['К итогам', () => finishGame('win', 'done')]]);
+  else overlay(READY < CFG.levels.length ? 'Уровень пройден!' : 'Все уровни пройдены!',
+                       info + (READY < CFG.levels.length ? '<br>Остальные уровни в разработке' : ''), [['К итогам', () => finishGame('win', 'done')]]);
 }
 
 function overlay(title, html, buttons) {
