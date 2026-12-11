@@ -357,7 +357,7 @@ const LEVELS = [
       };
       const draw = k => {
         ship.setAttribute('transform', `translate(${pos.x.toFixed(1)} ${pos.y.toFixed(1)}) rotate(${heading.toFixed(1)}) scale(0.15) translate(-216 -295)`);
-        flameg.setAttribute('transform', `translate(0 540) scale(1 ${(0.45 + 1.1 * k).toFixed(2)}) translate(0 -540)`);   // чем быстрее, тем длиннее пламя
+        flameg.setAttribute('transform', `translate(0 540) scale(1 ${(0.45 + 1.3 * k).toFixed(2)}) translate(0 -540)`);   // чем быстрее, тем длиннее пламя
         aim.setAttribute('cx', mouse.x.toFixed(1)); aim.setAttribute('cy', mouse.y.toFixed(1));
         asts.forEach((a, i) => astEls[i].setAttribute('transform', `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${a.rot.toFixed(0)})`));
         thrustFill.style.width = (100 * k) + '%';
