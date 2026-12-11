@@ -25,7 +25,7 @@
 
 .space-svg.draw { touch-action: none; cursor: crosshair; user-select: none; }
 .ship { cursor: grab; }
-.trail { fill: none; stroke: #6fe3d0; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 12 12;
+.trail { fill: none; stroke: #6fe3d0; stroke-width: 18; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 18 12;
          filter: drop-shadow(0 0 4px rgba(111, 227, 208, .8)); pointer-events: none; }
 .rock { fill: url(#rk); stroke: #2b2f3a; stroke-width: 2; }
 .beacon .ring { fill: none; stroke: rgba(255, 255, 255, .25); stroke-width: 1.5; stroke-dasharray: 3 4; transform-box: fill-box; transform-origin: center; }
