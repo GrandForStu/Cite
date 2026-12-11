@@ -186,7 +186,7 @@ const LEVELS = [
           <g id="ship" class="ship"><path class="gflame" d="M196 540 H236 C236 620 226 700 216 780 C206 700 196 620 196 540 Z" fill="url(#gf)"/>${ROCKET_BODY}</g>
         </svg>
         <div class="fuel"><span>Топливо</span><div class="fuel-bar"><i id="fuelFill"></i></div></div>
-        <div class="hint" id="hint" style="top:44px">Зажмите мышь на ракете и ведите линию через маяки по порядку: 1 → ${seq.length}. Отпустите кнопку — ракета полетит</div>
+        <div class="hint" id="hint" style="top:84px">Зажмите мышь на ракете и ведите линию через маяки по порядку: 1 → ${seq.length}. Отпустите кнопку — ракета полетит</div>
         <div class="verdict" id="verdict"></div>`;
       const svg = arena.querySelector('svg'), ship = $('ship'), trail = $('trail');
       const fuelFill = $('fuelFill'), hint = $('hint'), verdict = $('verdict');
