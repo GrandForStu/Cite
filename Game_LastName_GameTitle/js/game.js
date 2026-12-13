@@ -1,9 +1,8 @@
 const player = Store.get('player', null);
-const READY = CFG.levels.filter(l => !l.soon).length;          // сколько уровней уже готово
-// Номер стартового уровня берём из адреса: game.html?level=1
+const READY = CFG.levels.filter(l => !l.soon).length;
 const startIdx = (parseInt(new URLSearchParams(location.search).get('level'), 10) || 1) - 1;
 const valid = !!player && startIdx >= 0 && startIdx < READY && startIdx <= Store.prog(player).passed;
-if (!valid) {                                                    // закрытый или недоделанный уровень не открыть — и объясняем почему
+if (!valid) {
   if (!player) showProblem(NO_PLAYER, 'index.html', 'На заставку');
   else if (startIdx < 0 || startIdx >= READY) showProblem('Этот уровень ещё в разработке.', 'levels.html', 'К выбору уровня');
   else showProblem('Уровень закрыт: сначала пройдите предыдущий.', 'levels.html', 'К выбору уровня');
@@ -12,9 +11,6 @@ if (!valid) {                                                    // закрыт
 const $   = id => document.getElementById(id);
 const box = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
 
-/* ================= ЗОНА ИГРЫ ================= */
-
-// Коллекция планет: цвета для градиента и радиус
 const PLANETS = [
   { n: 'Меркурий', c1: '#c9bfb4', c2: '#6b625a', r: 22 },
   { n: 'Венера',   c1: '#f3d08a', c2: '#a8742c', r: 30 },
@@ -27,28 +23,20 @@ let lastTarget = null;
 const starsSvg = (n, W = 800, H = 420) => Array.from({ length: n }, () =>
   `<circle cx="${Math.round(Math.random() * W)}" cy="${Math.round(Math.random() * H)}" r="${(0.5 + Math.random() * 1.2).toFixed(1)}" fill="#fff" opacity="${(0.3 + Math.random() * 0.6).toFixed(2)}"/>`).join('');
 
-/* Уровень = { mount(arena, L, api) -> текст вопроса }
-   L — настройки уровня (с учётом сложности), api.answer(ok, точность 0..1, пауза мс) — сообщить результат раунда,
-   api.hideClock(true) — спрятать общий таймер, api.cleanup(fn) — что сделать при завершении раунда */
 const LEVELS = [
-  { // Уровень 1: ракета летит по орбите, таймер (с миллисекундами) виден первые секунды — дальше считаем в уме.
-    // Поле на весь экран: целевое время крупно сверху по центру, таймер — в углу.
-    // События: click по кнопке «СТОП» и keydown (пробел)
+  {
     mount(arena, L, api) {
-      // Случайная цель из набора сложности, подряд не повторяется
       let target; do { target = rnd(L.targets); } while (target === lastTarget && L.targets.length > 1);
       lastTarget = target;
       const text = `Останови ракету ровно через ${target} с. Таймер виден только первые ${L.show} с — дальше считай про себя`;
-      $('question').textContent = text;   // сразу, чтобы высота панели не менялась после расчёта размера поля
+      $('question').textContent = text;
 
-      // Поле во всё окно: высота — остаток экрана под панелью
       arena.classList.add('space', 'big');
       arena.style.height = Math.max(480, innerHeight - arena.getBoundingClientRect().top - 20) + 'px';
       const W = arena.clientWidth, H = arena.clientHeight;
-      const sc = Math.min(2.2, Math.max(0.8, Math.min(W / 800, H / 420)));   // масштаб размеров под размер поля
-      const rs = 0.15 * (0.7 + 0.3 * sc);                                    // размер ракеты
+      const sc = Math.min(2.2, Math.max(0.8, Math.min(W / 800, H / 420)));
+      const rs = 0.15 * (0.7 + 0.3 * sc);
 
-      // Случайные планета, форма и направление орбиты, период обращения
       const p = rnd(PLANETS), pr = p.r * sc;
       const cx = W * (0.4 + Math.random() * 0.2), cy = H * (0.54 + Math.random() * 0.06);
       const rx = W * (0.15 + Math.random() * 0.08), ry = H * (0.13 + Math.random() * 0.05);
@@ -68,14 +56,13 @@ const LEVELS = [
         </svg>
         <div class="corner"><div class="clabel">ТАЙМЕР</div><div class="clock dim" id="clock">0.000</div></div>
         <div class="target"><div class="tlabel">ЦЕЛЕВОЕ ВРЕМЯ</div><div class="tvalue">${target}.000<span class="tunit">с</span></div>
-          <div class="hint" id="hint">Приготовьтесь…</div></div>
+          <div class="hint" id="hint">Нажмите «СТАРТ» — таймер запустится сразу</div></div>
         <div class="verdict" id="verdict"></div>
-        <button class="btn stopbtn" id="stop" type="button" disabled>СТОП (пробел)</button>`;
+        <button class="btn stopbtn startbtn" id="start" type="button">СТАРТ (пробел)</button>
+        <button class="btn stopbtn" id="stop" type="button" hidden>СТОП (пробел)</button>`;
       const svg = arena.querySelector('svg'), ship = $('ship'), planet = $('planet');
-      const clock = $('clock'), hint = $('hint'), verdict = $('verdict'), stopBtn = $('stop');
-      api.hideClock(true);   // общий таймер уровня не должен помогать считать
+      const clock = $('clock'), hint = $('hint'), verdict = $('verdict'), startBtn = $('start'), stopBtn = $('stop');
 
-      // Ракета летит по эллипсу и «смотрит» по направлению движения; на дальней стороне орбиты заходит за планету
       let behind = null;
       function place() {
         const x = cx + rx * Math.cos(th), y = cy + ry * Math.sin(th);
@@ -93,19 +80,22 @@ const LEVELS = [
         place();
         if (t0 !== null && !stopped) {
           const t = Math.max(0, (now - t0) / 1000);
-          if (t < L.show) clock.textContent = t.toFixed(3);                 // секунды.миллисекунды
+          if (t < L.show) clock.textContent = t.toFixed(3);
           else if (!hiddenNow) { hiddenNow = true; clock.textContent = '?.???'; clock.classList.add('dim'); }
-          if (t > target + 4) end(t, true);                                  // слишком долго ждали
+          if (t > target + 4) end(t, true);
         }
         raf = requestAnimationFrame(frame);
       }
       raf = requestAnimationFrame(frame);
 
-      const startTimer = setTimeout(() => {            // короткая пауза и старт отсчёта
+      function start() {
+        if (t0 !== null) return;
         t0 = performance.now();
-        clock.classList.remove('dim'); stopBtn.disabled = false;
+        api.hideClock(true);
+        clock.classList.remove('dim');
+        startBtn.hidden = true; stopBtn.hidden = false; stopBtn.disabled = false;
         hint.textContent = `Таймер виден только первые ${L.show} с — дальше считайте про себя`;
-      }, 1200);
+      }
 
       function end(t, late) {
         if (stopped) return;
@@ -119,21 +109,27 @@ const LEVELS = [
         api.answer(good, good ? 1 - abs / L.tol : 0, 2300);
       }
       const stop = () => { if (t0 !== null && !stopped) end((performance.now() - t0) / 1000, false); };
-      const onKey = e => { if (e.code === 'Space') { e.preventDefault(); stop(); } };
+      const onKey = e => {
+        if (e.code !== 'Space') return;
+        e.preventDefault();
+        if (e.repeat) return;
+        t0 === null ? start() : stop();
+      };
+      const onKeyUp = e => { if (e.code === 'Space') e.preventDefault(); };
+      startBtn.addEventListener('click', start);
       stopBtn.addEventListener('click', stop);
       document.addEventListener('keydown', onKey);
-      api.cleanup(() => { clearTimeout(startTimer); cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey); });
+      document.addEventListener('keyup', onKeyUp);
+      api.cleanup(() => { cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onKeyUp); });
 
       return text;
     }
   },
-  { // Уровень 2: зажмите мышь на ракете и проведите маршрут через маяки по порядку.
-    // События: pointerdown / pointermove / pointerup (мышь и касание), анимация полёта по нарисованной линии
+  {
     mount(arena, L, api) {
       const W = 800, H = 420, R_SHIP = 11, R_BEACON = 20, R_HIT = R_BEACON + 8;
       const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-      // Случайная расстановка: ракета слева, маяки в «полосах» экрана, номера перемешаны, астероиды вне маяков
       const ship0 = { x: 50, y: 90 + Math.random() * 260 };
       const slab = (W - 220) / L.beacons;
       let beacons = [];
@@ -143,8 +139,8 @@ const LEVELS = [
           beacons.push({ x: 160 + i * slab + slab * (0.2 + Math.random() * 0.6), y: 85 + Math.random() * 285 });
         if (beacons.every((b, i) => dist(b, ship0) > 120 && beacons.every((c, j) => i === j || dist(b, c) > 110))) break;
       }
-      const seq = shuffle(beacons);                          // seq[k] — маяк № k+1
-      const looks = shuffle(PLANETS).slice(0, seq.length);   // у каждого маяка свой вид планеты
+      const seq = shuffle(beacons);
+      const looks = shuffle(PLANETS).slice(0, seq.length);
       const rocks = [];
       for (let tries = 0; rocks.length < L.rocks && tries < 300; tries++) {
         const r = 14 + Math.random() * 12, c = { x: 100 + Math.random() * 640, y: 70 + Math.random() * 330, r };
@@ -155,7 +151,7 @@ const LEVELS = [
       }
       let ideal = dist(ship0, seq[0]);
       for (let k = 1; k < seq.length; k++) ideal += dist(seq[k - 1], seq[k]);
-      const budget = ideal * L.slack;                        // запас топлива = допустимая длина линии
+      const budget = ideal * L.slack;
 
       const rockSvg = c => {
         let pts = '';
@@ -192,7 +188,7 @@ const LEVELS = [
       const fuelFill = $('fuelFill'), hint = $('hint'), verdict = $('verdict');
       const beaconEls = [...arena.querySelectorAll('.beacon')];
 
-      let path = [], len = 0, next = 0, state = 'idle', heading = 90, raf = 0;   // idle → drawing → flying → done
+      let path = [], len = 0, next = 0, state = 'idle', heading = 90, raf = 0;
       const setShip = (x, y, deg) => ship.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(0.15) translate(-216 -295)`);
       const mark = () => beaconEls.forEach((el, k) => { el.classList.toggle('done', k < next); el.classList.toggle('next', k === next); });
       const setFuel = () => {
@@ -200,7 +196,7 @@ const LEVELS = [
         fuelFill.style.width = pct + '%';
         fuelFill.style.background = pct > 50 ? '#3ddc84' : pct > 25 ? '#ffd84a' : '#e5483b';
       };
-      const pt = e => {                                       // координаты мыши -> координаты сцены
+      const pt = e => {
         const r = svg.getBoundingClientRect();
         return { x: Math.min(W, Math.max(0, (e.clientX - r.left) * W / r.width)), y: Math.min(H, Math.max(0, (e.clientY - r.top) * H / r.height)) };
       };
@@ -215,7 +211,6 @@ const LEVELS = [
         finish(false, 0, 'Столкновение с астероидом!');
       }
 
-      // Каждая точка линии проверяется: маяки засчитываются строго по порядку, астероид = авария, топливо ограничено
       function step(q) {
         len += dist(path[path.length - 1], q); path.push(q);
         trail.setAttribute('points', path.map(a => a.x.toFixed(0) + ',' + a.y.toFixed(0)).join(' '));
@@ -224,7 +219,7 @@ const LEVELS = [
         if (rocks.some(o => dist(q, o) < o.r + R_SHIP)) { crash(q); return; }
         if (len >= budget) release('fuel');
       }
-      function extend(p) {                                    // дополняем линию шагами по 6 единиц, чтобы быстрая мышь ничего не «перепрыгнула»
+      function extend(p) {
         let last = path[path.length - 1], d = dist(last, p);
         while (d > 6 && state === 'drawing') {
           const k = 6 / d;
@@ -235,14 +230,13 @@ const LEVELS = [
 
       function release(why) {
         if (state !== 'drawing') return;
-        if (len < 30 && !why) {                               // случайный клик — рисуем заново
+        if (len < 30 && !why) {
           state = 'idle'; path = []; len = 0; next = 0; trail.setAttribute('points', ''); mark(); setFuel(); hint.classList.remove('off');
           return;
         }
         state = 'flying'; fly(why);
       }
 
-      // Полёт по нарисованной линии с постоянной скоростью; ракета плавно поворачивается по ходу движения
       function fly(why) {
         const cum = [0];
         for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + dist(path[i - 1], path[i]));
@@ -264,7 +258,7 @@ const LEVELS = [
       }
 
       function arrive(why) {
-        if (next >= seq.length) {                             // точность = экономия топлива
+        if (next >= seq.length) {
           const acc = Math.min(1, Math.max(0, (budget - len) / (budget - ideal)));
           finish(true, acc, `Маршрут пройден! Топлива осталось ${Math.max(0, Math.round(100 * (1 - len / budget)))}%`);
         } else {
@@ -273,7 +267,7 @@ const LEVELS = [
       }
 
       svg.addEventListener('pointerdown', e => {
-        if (state !== 'idle' || dist(pt(e), ship0) > 40) return;   // начинать нужно с ракеты
+        if (state !== 'idle' || dist(pt(e), ship0) > 40) return;
         e.preventDefault(); svg.setPointerCapture(e.pointerId);
         state = 'drawing'; path = [{ ...ship0 }]; hint.classList.add('off');
       });
@@ -284,16 +278,13 @@ const LEVELS = [
       return `Проведи ракету через маяки по порядку (1 → ${seq.length}), не задевай астероиды и не потрать всё топливо`;
     }
   },
-  { // Уровень 3: ракета летит за курсором мыши, а её скорость периодически меняется.
-    // Нужно лавировать между планетами и дрейфующими астероидами и долететь до финиша.
-    // События: pointermove / pointerdown (мышь и касание), анимация движения
+  {
     mount(arena, L, api) {
       const W = 800, H = 420, R_SHIP = 11, R_FIN = 26;
       const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
       const start = { x: 50, y: 100 + Math.random() * 220 };
       const fin   = { x: 735, y: 90 + Math.random() * 240 };
 
-      // Планеты (неподвижные): случайные места с зазорами, чтобы между ними можно было пролететь
       const planets = [];
       for (const p of shuffle(PLANETS).slice(0, L.planets)) {
         for (let tries = 0; tries < 200; tries++) {
@@ -303,7 +294,6 @@ const LEVELS = [
           planets.push(c); break;
         }
       }
-      // Астероиды: дрейфуют в случайных направлениях, отскакивают от краёв и планет
       const asts = [];
       for (let tries = 0; asts.length < L.rocks && tries < 400; tries++) {
         const r = 12 + Math.random() * 8, a = { x: 80 + Math.random() * 640, y: 40 + Math.random() * 340, r };
@@ -348,16 +338,16 @@ const LEVELS = [
       const thrustFill = $('thrustFill'), rtime = $('rtime'), hint = $('hint'), verdict = $('verdict');
       const astEls = [...arena.querySelectorAll('.ast')];
 
-      let state = 'ready', t = 0, tLeft = L.roundTime, heading = 90, raf = 0;      // ready → play → done
+      let state = 'ready', t = 0, tLeft = L.roundTime, heading = 90, raf = 0;
       let mouse = { ...start }, pos = { ...start };
-      const period = 4.6 / L.speed, phi0 = Math.random() * Math.PI * 2;           // ритм смены скорости
+      const period = 4.6 / L.speed, phi0 = Math.random() * Math.PI * 2;
       const pt = e => {
         const r = svg.getBoundingClientRect();
         return { x: Math.min(W, Math.max(0, (e.clientX - r.left) * W / r.width)), y: Math.min(H, Math.max(0, (e.clientY - r.top) * H / r.height)) };
       };
       const draw = k => {
         ship.setAttribute('transform', `translate(${pos.x.toFixed(1)} ${pos.y.toFixed(1)}) rotate(${heading.toFixed(1)}) scale(0.15) translate(-216 -295)`);
-        flameg.setAttribute('transform', `translate(0 540) scale(1 ${(0.45 + 1.1 * k).toFixed(2)}) translate(0 -540)`);   // чем быстрее, тем длиннее пламя
+        flameg.setAttribute('transform', `translate(0 540) scale(1 ${(0.45 + 1.1 * k).toFixed(2)}) translate(0 -540)`);
         aim.setAttribute('cx', mouse.x.toFixed(1)); aim.setAttribute('cy', mouse.y.toFixed(1));
         asts.forEach((a, i) => astEls[i].setAttribute('transform', `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${a.rot.toFixed(0)})`));
         thrustFill.style.width = (100 * k) + '%';
@@ -373,19 +363,17 @@ const LEVELS = [
       let last = performance.now();
       function frame(now) {
         const dt = Math.min(0.05, (now - last) / 1000); last = now;
-        let k = 0.5 - 0.5 * Math.cos(2 * Math.PI * t / period + phi0);                 // 0 … 1: насколько сейчас «жмёт» двигатель
+        let k = 0.5 - 0.5 * Math.cos(2 * Math.PI * t / period + phi0);
         if (state === 'play') {
           t += dt; tLeft -= dt;
           k = 0.5 - 0.5 * Math.cos(2 * Math.PI * t / period + phi0);
           const v = L.vmin + (L.vmax - L.vmin) * k;
-          // Ракета движется к курсору со скоростью v; поворачивается по ходу движения
           const dx = mouse.x - pos.x, dy = mouse.y - pos.y, d = Math.hypot(dx, dy);
           if (d > 0.5) {
             const s = Math.min(d, v * dt);
             pos.x += dx / d * s; pos.y += dy / d * s;
             if (s > 0.2) heading += (((Math.atan2(dx, -dy) * 180 / Math.PI - heading + 540) % 360) - 180) * 0.18;
           }
-          // Астероиды дрейфуют, отражаясь от краёв и планет
           for (const a of asts) {
             a.x += a.vx * dt; a.y += a.vy * dt; a.rot += a.w * dt;
             if (a.x < a.r) { a.x = a.r; a.vx = Math.abs(a.vx); } else if (a.x > W - a.r) { a.x = W - a.r; a.vx = -Math.abs(a.vx); }
@@ -401,7 +389,6 @@ const LEVELS = [
           }
           rtime.textContent = Math.max(0, Math.ceil(tLeft)) + ' с';
           rtime.classList.toggle('low', tLeft < 5);
-          // Что случилось: финиш, авария или время вышло
           if (dist(pos, fin) < R_FIN) finish(true, Math.min(1, Math.max(0, tLeft / L.roundTime)), `Финиш! Осталось ${tLeft.toFixed(1)} с`);
           else if (planets.some(p => dist(pos, p) < p.r + R_SHIP - 2)) crash('планетой');
           else if (asts.some(a => dist(pos, a) < a.r + R_SHIP - 2)) crash('астероидом');
@@ -424,12 +411,10 @@ const LEVELS = [
   }
 ];
 
-/* ================= ДВИЖОК: сложность, уровни, таймер, баллы ================= */
 let li = startIdx, ri = 0, score = 0, ok = 0, left = 0, timer = null, lvlStart = 0;
 let running = false, locked = false, clockHidden = false, diff = null, diffId = null, cleanups = [];
 const history = [];
 
-// Настройки текущего уровня: базовые из CFG + выбранная сложность
 const lvl = () => ({ ...CFG.levels[li], ...diff });
 
 function hud() {
@@ -448,7 +433,7 @@ const api = {
 const runCleanups = () => { cleanups.forEach(f => f()); cleanups = []; };
 
 function startLevel() {
-  diff = CFG.levels[li].diffs.find(d => d.id === diffId);   // сложность выбирается один раз за игру
+  diff = CFG.levels[li].diffs.find(d => d.id === diffId);
   const L = lvl();
   ri = 0; ok = 0; left = L.time; running = true; lvlStart = score;
   $('hDiff').textContent = diff.name;
@@ -462,12 +447,11 @@ function nextRound() {
   locked = false; clockHidden = false;
   const arena = $('arena');
   arena.className = 'arena'; arena.innerHTML = ''; arena.style.height = '';
-  document.body.classList.toggle('wide', li === 0);   // уровень 1 — поле во всё окно
+  document.body.classList.toggle('wide', li === 0);
   $('question').textContent = LEVELS[li].mount(arena, lvl(), api);
   hud();
 }
 
-// Верный ответ: баллы × сложность × точность (от 60% до 100%). Ошибка: штраф × сложность, ниже нуля не уходим
 function onAnswer(right, acc = 1, delay = 600) {
   if (locked || !running) return;
   locked = true; clockHidden = false;
@@ -480,15 +464,15 @@ function onAnswer(right, acc = 1, delay = 600) {
   setTimeout(() => { if (running) ri >= L.rounds ? endLevel('done') : nextRound(); }, delay);
 }
 
-function endLevel(reason) {   // reason: 'done' | 'time' | 'quit'
+function endLevel(reason) {
   if (!running) return;
   running = false; clearInterval(timer); runCleanups(); locked = true;
   const L = lvl();
   const passed = reason !== 'time' && ok / L.rounds >= L.pass;
-  const bonus  = passed ? Math.round(left / 2 * (L.mult || 1)) : 0;   // бонус за остаток времени
+  const bonus  = passed ? Math.round(left / 2 * (L.mult || 1)) : 0;
   score += bonus; clockHidden = false; hud();
   history.push({ level: li + 1, ok, rounds: L.rounds, passed, bonus });
-  if (passed) {   // открываем следующий уровень и запоминаем лучший счёт
+  if (passed) {
     const p = Store.prog(player);
     p.passed = Math.max(p.passed, li + 1);
     p.best[li + 1] = Math.max(p.best[li + 1] || 0, score - lvlStart);
@@ -515,7 +499,6 @@ function overlay(title, html, buttons) {
   document.body.append(o);
 }
 
-// Выбор сложности перед стартом (описание берётся из CFG для текущего уровня)
 function chooseDiff() {
   const Lc = CFG.levels[li];
   const rows = Lc.diffs.map(d => `<li><b>${d.name}</b>: ${d.desc}, раундов ${d.rounds}, баллы ×${d.mult}</li>`).join('');
@@ -523,7 +506,6 @@ function chooseDiff() {
     [...Lc.diffs.map(d => [d.name, () => { diffId = d.id; startLevel(); }]), ['Назад', () => { location.href = 'levels.html'; }]]);
 }
 
-// Сохраняем результат и передаём на страницу рейтинга через localStorage
 function finishGame(status, reason) {
   const res = {
     name: player, score, status, reason, from: startIdx + 1,
@@ -539,5 +521,5 @@ function finishGame(status, reason) {
 $('hPlayer').textContent = player;
 $('btnEnd').onclick = () => endLevel('quit');
 $('btnExit').onclick = e => { if (!confirm('Выйти? Результат этой игры не сохранится.')) e.preventDefault(); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') endLevel('quit'); });   // событие клавиатуры
+document.addEventListener('keydown', e => { if (e.key === 'Escape') endLevel('quit'); });
 if (valid) chooseDiff();
