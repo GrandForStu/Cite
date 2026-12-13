@@ -88,8 +88,11 @@ const LEVELS = [
       }
       raf = requestAnimationFrame(frame);
 
+      let goNext = null, nextDelay = 0;
+      api.pause(true);   // пока не нажат «СТАРТ», время уровня не идёт
       function start() {
         if (t0 !== null) return;
+        api.pause(false);
         t0 = performance.now();
         api.hideClock(true);
         clock.classList.remove('dim');
@@ -106,21 +109,30 @@ const LEVELS = [
         const word = late ? 'Время вышло — ракета не дождалась'
           : abs <= L.tol * 0.35 ? 'В точку!' : good ? 'Засчитано' : err < 0 ? 'Слишком рано' : 'Слишком поздно';
         verdict.textContent = `${word} · цель ${target} с · отклонение ${err > 0 ? '+' : ''}${err.toFixed(3)} с`;
-        api.answer(good, good ? 1 - abs / L.tol : 0, 2300);
+        api.answer(good, good ? 1 - abs / L.tol : 0, 2300, next => {
+          // небольшая пауза, чтобы двойное нажатие не пропустило результат
+          nextDelay = setTimeout(() => {
+            goNext = next;
+            startBtn.textContent = 'СЛЕДУЮЩИЙ РАУНД (пробел)';
+            startBtn.onclick = next;
+            stopBtn.hidden = true; startBtn.hidden = false;
+          }, 700);
+        });
       }
       const stop = () => { if (t0 !== null && !stopped) end((performance.now() - t0) / 1000, false); };
       const onKey = e => {
         if (e.code !== 'Space') return;
         e.preventDefault();
         if (e.repeat) return;
-        t0 === null ? start() : stop();
+        if (stopped) { if (goNext) goNext(); }
+        else t0 === null ? start() : stop();
       };
       const onKeyUp = e => { if (e.code === 'Space') e.preventDefault(); };
       startBtn.addEventListener('click', start);
       stopBtn.addEventListener('click', stop);
       document.addEventListener('keydown', onKey);
       document.addEventListener('keyup', onKeyUp);
-      api.cleanup(() => { cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onKeyUp); });
+      api.cleanup(() => { clearTimeout(nextDelay); cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onKeyUp); });
 
       return text;
     }
@@ -412,7 +424,7 @@ const LEVELS = [
 ];
 
 let li = startIdx, ri = 0, score = 0, ok = 0, left = 0, timer = null, lvlStart = 0;
-let running = false, locked = false, clockHidden = false, diff = null, diffId = null, cleanups = [];
+let running = false, paused = false, locked = false, clockHidden = false, diff = null, diffId = null, cleanups = [];
 const history = [];
 
 const lvl = () => ({ ...CFG.levels[li], ...diff });
@@ -426,7 +438,8 @@ function hud() {
 }
 
 const api = {
-  answer: (right, acc, delay) => onAnswer(right, acc, delay),
+  answer: (right, acc, delay, wait) => onAnswer(right, acc, delay, wait),
+  pause: b => { paused = b; },
   hideClock: b => { clockHidden = b; hud(); },
   cleanup: fn => cleanups.push(fn)
 };
@@ -439,12 +452,12 @@ function startLevel() {
   $('hDiff').textContent = diff.name;
   nextRound();
   clearInterval(timer);
-  timer = setInterval(() => { left--; hud(); if (left <= 0) endLevel('time'); }, 1000);
+  timer = setInterval(() => { if (paused) return; left--; hud(); if (left <= 0) endLevel('time'); }, 1000);
 }
 
 function nextRound() {
   runCleanups();
-  locked = false; clockHidden = false;
+  locked = false; clockHidden = false; paused = false;
   const arena = $('arena');
   arena.className = 'arena'; arena.innerHTML = ''; arena.style.height = '';
   document.body.classList.toggle('wide', li === 0);
@@ -452,7 +465,7 @@ function nextRound() {
   hud();
 }
 
-function onAnswer(right, acc = 1, delay = 600) {
+function onAnswer(right, acc = 1, delay = 600, wait) {
   if (locked || !running) return;
   locked = true; clockHidden = false;
   const L = lvl(), arena = $('arena'), m = L.mult || 1;
@@ -461,7 +474,13 @@ function onAnswer(right, acc = 1, delay = 600) {
   arena.classList.remove('ok', 'bad'); void arena.offsetWidth;
   arena.classList.add(right ? 'ok' : 'bad');
   ri++; hud();
-  setTimeout(() => { if (running) ri >= L.rounds ? endLevel('done') : nextRound(); }, delay);
+  // Если уровень просит ждать кнопку: время уровня стоит, новый раунд начинается по «СТАРТ»
+  if (wait && ri < L.rounds) {
+    paused = true;
+    wait(() => { if (running) { nextRound(); $('start').click(); } });   // новый раунд и сразу таймер
+  } else {
+    setTimeout(() => { if (running) ri >= L.rounds ? endLevel('done') : nextRound(); }, delay);
+  }
 }
 
 function endLevel(reason) {
