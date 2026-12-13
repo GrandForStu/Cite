@@ -18,11 +18,31 @@
 <div class="glow"></div>
 <div class="ground"></div>`);
 
+// Дальний город и туман (на выборе уровня их нет: ракета уже в воздухе)
+const sky = document.body.classList.contains('sky');
+if (!sky) {
+  const row = (color, minH, maxH, lit) => {
+    let out = '';
+    for (let x = 0; x < 1440;) {
+      const w = 34 + Math.random() * 46, h = minH + Math.random() * (maxH - minH), y = 130 - h;
+      out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}"/>`;
+      for (let wy = y + 8; wy < 122; wy += 13)
+        for (let wx = x + 6; wx < x + w - 8; wx += 11)
+          if (Math.random() < lit) out += `<rect x="${wx}" y="${wy}" width="4" height="5" fill="#e8c27a" opacity="${(0.25 + Math.random() * 0.4).toFixed(2)}"/>`;
+      x += w + 3;
+    }
+    return out;
+  };
+  document.body.insertAdjacentHTML('afterbegin',
+    `<svg class="city" viewBox="0 0 1440 130" preserveAspectRatio="none" aria-hidden="true">${row('#2b3d55', 60, 128, .08)}${row('#172335', 30, 80, .12)}</svg>
+     <div class="fog far"></div><div class="fog"></div>`);
+}
+
 /* ================= ДОЖДЬ (canvas) ================= */
 const cv = document.getElementById('rain'), ctx = cv.getContext('2d');
 const rocketNode = document.getElementById('rocketSvg');
 const DIR = { x: -0.42, y: 0.91 };   // куда падает дождь (вниз-влево)
-const GROUND = 21;                   // высота нижней полосы
+const GROUND = document.body.classList.contains('sky') ? 0 : 21;                   // высота нижней полосы
 let W, H, drops = [], sparks = [];
 
 function newDrop(anywhere) {
@@ -62,22 +82,27 @@ function splash(x, y, n, side) {
 }
 
 let last = performance.now();
+let climb = sky ? 700 : 0;                           // добавочная скорость дождя по y
 function frame(t) {
   const dt = Math.min((t - last) / 1000, 0.05); last = t;
+  // на выборе уровня дождь несётся вниз быстрее — это скорость ракеты; после старта камера «отстаёт», и добавка гаснет
+  const target = sky && !document.body.classList.contains('launch') ? 700 : 0;
+  climb += (target - climb) * Math.min(1, dt * 5);
   ctx.clearRect(0, 0, W, H);
   ctx.lineCap = 'round'; ctx.lineWidth = 1.2;
   const r = rocketNode.getBoundingClientRect();        // ракета может лететь — берём позицию каждый кадр
 
   for (const d of drops) {
-    d.x += DIR.x * d.v * dt; d.y += DIR.y * d.v * dt;
+    d.x += DIR.x * d.v * dt; d.y += (DIR.y * d.v + climb) * dt;
     if (rocketHit(d.x, d.y, r)) {
       splash(d.x, d.y, 3 + (Math.random() * 3 | 0), Math.sign(d.x - (r.left + r.width / 2)) || 1);
       Object.assign(d, newDrop(false)); continue;
     }
-    if (d.y > H - GROUND) { splash(d.x, H - GROUND, 1 + (Math.random() * 2 | 0), 0); Object.assign(d, newDrop(false)); continue; }
+    if (d.y > H - GROUND) { if (!sky) splash(d.x, H - GROUND, 1 + (Math.random() * 2 | 0), 0); Object.assign(d, newDrop(false)); continue; }
     if (d.x < -30) { Object.assign(d, newDrop(false)); continue; }
-    ctx.strokeStyle = `rgba(150,185,220,${d.a})`;
-    ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - DIR.x * d.len, d.y - DIR.y * d.len); ctx.stroke();
+    ctx.strokeStyle = sky ? `rgba(95,135,185,${d.a + 0.25})` : `rgba(150,185,220,${d.a})`;   // темнее, чтобы был виден на белом
+    ctx.beginPath(); ctx.moveTo(d.x, d.y); const vx = DIR.x * d.v, vy = DIR.y * d.v + climb, k = d.len * (1 + climb / 900) / Math.hypot(vx, vy);
+    ctx.lineTo(d.x - vx * k, d.y - vy * k); ctx.stroke();
   }
 
   for (let i = sparks.length - 1; i >= 0; i--) {      // брызги: летят, падают и гаснут

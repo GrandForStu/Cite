@@ -1,7 +1,7 @@
 /* Ночная заставка: дождь, ракета, взлёт по кнопке «Играть» */
 @property --f { syntax: '<number>'; inherits: true; initial-value: 0.14; }  /* сила огня */
 
-body.night { margin: 0; min-height: 100vh; overflow: hidden; background: #1d2b3b; color: #e8eef6; }
+body.night { margin: 0; min-height: 100vh; overflow: hidden; background: #1d2b3b; color: #e9eef6; }
 
 /* Верхняя полоса */
 .night .sitebar { position: relative; z-index: 3; min-height: 77px; background: linear-gradient(#26130c, #0a1220); border-bottom: 0; color: #dfe7f1; }
@@ -123,3 +123,41 @@ body.night.scroll { overflow-x: hidden; overflow-y: auto; }
 .night .lvl.passed { border-color: var(--ok); background: #12301f; }
 .night .lvl.soon, .night .lvl.locked { opacity: .5; cursor: not-allowed; }
 .lvl.soon .lvl-num { background: #888; }
+
+/* ---- Дальний город и туман (заставка и рейтинг) ---- */
+.city { position: fixed; left: -8px; bottom: 19px; width: calc(100% + 16px); height: 130px; z-index: 0; opacity: .75; filter: blur(3px); pointer-events: none; }
+.fog { position: fixed; left: -25%; right: -25%; bottom: 0; height: 75vh; z-index: 0; pointer-events: none; filter: blur(18px);
+  background:
+    radial-gradient(ellipse 30% 34% at 18% 84%, rgba(160,185,210,.40), transparent 70%),
+    radial-gradient(ellipse 38% 30% at 52% 96%, rgba(160,185,210,.44), transparent 70%),
+    radial-gradient(ellipse 28% 42% at 82% 78%, rgba(160,185,210,.36), transparent 70%),
+    linear-gradient(transparent 10%, rgba(130,155,185,.32));
+  animation: drift 22s ease-in-out infinite alternate; }
+.fog.far { height: 100vh; opacity: .7; animation-duration: 37s; animation-direction: alternate-reverse; }
+@keyframes drift { from { transform: translateX(-8%); } to { transform: translateX(8%); } }
+
+/* ---- Выбор уровня: ракета в центре поднимается в облака ---- */
+/* высокий «задник»: внизу ночное небо, выше облака, наверху сплошная белизна; медленно едет вниз и замирает */
+.clouds { position: fixed; left: 0; right: 0; top: 0; height: 300vh; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 30% 7% at 20% 47%, #fff, transparent 72%), radial-gradient(ellipse 36% 8% at 72% 52%, #dbe3ee, transparent 72%),
+    radial-gradient(ellipse 26% 6% at 48% 59%, #9fb0c6, transparent 72%), radial-gradient(ellipse 34% 7% at 85% 65%, #71849f, transparent 72%),
+    radial-gradient(ellipse 32% 6% at 15% 68%, #62758f, transparent 72%), radial-gradient(ellipse 28% 5% at 55% 77%, #43546e, transparent 72%),
+    linear-gradient(#fff 0 36%, #c3cedd 48%, #66799a 62%, #1d2b45 80%, #070c1c);
+  transform: translateY(-200vh); animation: climb 180s linear forwards; }
+@keyframes climb { to { transform: translateY(0); } }
+.sky .ground, .sky .glow { display: none; }
+.sky .rocket { bottom: calc(50% - 93px); --f: 1.1; }
+.sky .shake { animation: rumble .09s linear infinite alternate; }
+/* меню полупрозрачное, чтобы ракета была видна сквозь него */
+.sky .wrap .card { background: rgba(26, 29, 42, .7); }
+.sky .lvl { background: rgba(31, 35, 49, .55); }
+.sky .lvl.passed { background: rgba(18, 48, 31, .6); }
+.sky .card .muted { color: #e0e6ef; }
+/* выбран уровень: фон замирает, ракета улетает сама вверх ПОД меню */
+.sky.launch .clouds { animation-play-state: paused; }
+.sky.launch .shake { animation: none; }
+.sky.launch .lvl { animation: none; pointer-events: none; }
+.sky.launch .rocket { --f: 1.8; transform: translateY(calc(-50vh - 260px)); transition: --f .4s, transform 1.4s cubic-bezier(.55, 0, .85, .6); }
+
+@media (prefers-reduced-motion: reduce) { .fog, .clouds, .sky .shake { animation: none; } }

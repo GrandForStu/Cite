@@ -78,8 +78,8 @@ if (player) {
   document.getElementById('hist').hidden = true;
 }
 
-document.getElementById('again').onclick   = () => { location.href = player ? 'levels.html' : 'index.html'; };  // то же имя
-document.getElementById('newName').onclick = () => { Store.del('player'); Store.del('last'); location.href = 'index.html'; };
+document.getElementById('again').onclick   = () => { go(player ? 'levels.html' : 'index.html'); };  // то же имя
+document.getElementById('newName').onclick = () => { Store.del('player'); Store.del('last'); go('index.html'); };
 document.getElementById('clear').onclick   = () => { if (confirm('Удалить весь рейтинг?')) { Store.del('results'); Store.del('last'); location.reload(); } };
 </script>
 </body>

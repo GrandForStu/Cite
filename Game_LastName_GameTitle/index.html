@@ -51,7 +51,7 @@ document.getElementById('form').addEventListener('submit', e => {
   document.getElementById('err').textContent = '';
   document.body.classList.add('ignite');                              // огонь сильнее, ракета дрожит
   setTimeout(() => document.body.classList.add('fly'), 1100);         // взлёт
-  setTimeout(() => { location.href = 'levels.html'; }, 4000);         // ракета улетела — выбор уровня
+  setTimeout(() => { go('levels.html'); }, 4000);         // ракета улетела — выбор уровня
 });
 </script>
 </body>

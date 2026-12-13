@@ -16,8 +16,8 @@ const CFG = {
         { id: 'normal', name: 'Средняя', desc: 'цель 8–12 с, таймер виден 3 с, допуск ±0,5 с',  targets: [8, 9, 10, 11, 12], show: 3, tol: 0.5, rounds: 4, time: 90,  speed: 1.3, mult: 1.5 },
         { id: 'hard',   name: 'Сложная', desc: 'цель 10–15 с, таймер виден 2 с, допуск ±0,3 с', targets: [10, 12, 13, 15],   show: 2, tol: 0.3, rounds: 5, time: 130, speed: 1.7, mult: 2 }
       ] },
-    { title: 'Маршрут ракеты', info: 'Зажми мышь на ракете и проведи линию через маяки по порядку',
-      intro: 'Зажмите мышь на ракете и проведите линию через маяки по порядку, не задевая астероиды и экономя топливо. Затем ракета полетит по вашему маршруту.',
+    { title: 'Маршрут ракеты', info: 'Зажми мышь на ракете и проведи маршрут через маяки и уворачивайся от астероидов',
+      intro: 'Зажмите мышь на ракете и проведите линию через маяки по порядку, экономя топливо. Затем ракета полетит по маршруту. Астероиды движутся и разбивают ракету: меняйте скорость (↑ ↓, W S, колесо мыши или ползунок), чтобы разминуться.',
       points: 30, penalty: 15, pass: 0.6,
       // beacons — число маяков, rocks — астероидов, slack — запас топлива (длина линии = идеальный путь × slack), speed — скорость полёта
       diffs: [
@@ -26,14 +26,14 @@ const CFG = {
         { id: 'hard',   name: 'Сложная', desc: 'маяков 4, астероидов 6, запас топлива ×1,45', beacons: 4, rocks: 6, slack: 1.45, rounds: 5, time: 140, speed: 1.7, mult: 2 }
       ] },
     { title: 'Лавируй за курсором', info: 'Веди ракету мышью между планетами и астероидами до финиша — её скорость меняется',
-      intro: 'Ракета летит за курсором мыши, а её скорость периодически меняется: то ползёт, то мчится. Лавируйте между планетами и дрейфующими астероидами и долетите до финиша — зелёного кольца справа.',
+      intro: 'Ракета летит за курсором мыши, а её скорость периодически меняется: то ползёт, то мчится. Лавируйте между планетами и дрейфующими астероидами и долетите до финиша — зелёного кольца справа. Не дайте ракете коснуться курсора! Клавиша с буквой астероида убирает его, но скоро он появится в другом месте.',
       points: 40, penalty: 20, pass: 0.6,
       // planets — планет, rocks — астероидов, vmin/vmax — самая медленная и самая быстрая скорость ракеты (ед./с),
       // roundTime — секунд на раунд, speed — ускоряет дрейф астероидов и смену скорости ракеты
       diffs: [
-        { id: 'easy',   name: 'Лёгкая',  desc: 'планет 2, астероидов 2, скорость меняется медленно, 30 с на раунд',   planets: 2, rocks: 2, vmin: 140, vmax: 320, roundTime: 30, rounds: 3, time: 110, speed: 1,   mult: 1 },
-        { id: 'normal', name: 'Средняя', desc: 'планет 3, астероидов 4, скорость меняется чаще, 26 с на раунд',       planets: 3, rocks: 4, vmin: 100, vmax: 360, roundTime: 26, rounds: 4, time: 140, speed: 1.3, mult: 1.5 },
-        { id: 'hard',   name: 'Сложная', desc: 'планет 4, астероидов 6, резкие перепады скорости, 22 с на раунд',     planets: 4, rocks: 6, vmin: 70,  vmax: 400, roundTime: 22, rounds: 5, time: 180, speed: 1.7, mult: 2 }
+        { id: 'easy',   name: 'Лёгкая',  desc: 'планет 2, астероидов 2, скорость меняется медленно, 30 с на раунд',   planets: 2, rocks: 2, vmin: 150, vmax: 260, roundTime: 30, rounds: 3, time: 110, speed: 1,   mult: 1 },
+        { id: 'normal', name: 'Средняя', desc: 'планет 3, астероидов 4, скорость меняется чаще, 26 с на раунд',       planets: 3, rocks: 4, vmin: 130, vmax: 280, roundTime: 26, rounds: 4, time: 140, speed: 1.3, mult: 1.5 },
+        { id: 'hard',   name: 'Сложная', desc: 'планет 4, астероидов 6, резкие перепады скорости, 22 с на раунд',     planets: 4, rocks: 6, vmin: 110, vmax: 300, roundTime: 22, rounds: 5, time: 180, speed: 1.7, mult: 2 }
       ] }
   ]
 };
@@ -135,3 +135,37 @@ function showProblem(text, href, label) {
   const a = o.querySelector('a'); a.href = href; a.textContent = label;
   document.body.append(o);
 }
+
+/* ---- Передача данных между страницами при открытии двойным кликом (file://) ----
+   Firefox и Safari не делятся хранилищем между файлами, поэтому данные едут в адресе после # */
+const IS_FILE = location.protocol === 'file:';
+const KEYS = ['player', 'last', 'results', 'progress'];
+
+// Приём: раскладываем данные из адреса в хранилище новой страницы
+if (IS_FILE && location.hash.startsWith('#s=')) {
+  try {
+    const data = JSON.parse(decodeURIComponent(location.hash.slice(3)));
+    KEYS.forEach(k => k in data ? Store.set(k, data[k]) : Store.del(k));
+    history.replaceState(null, '', location.pathname + location.search);
+  } catch (e) { console.warn('Не удалось принять данные страницы', e); }
+}
+
+// Переход на другую страницу игры (используйте вместо location.href = ...)
+function go(url) {
+  if (IS_FILE) {
+    const data = {};
+    KEYS.forEach(k => { const v = Store.get(k, null); if (v !== null) data[k] = v; });
+    url += '#s=' + encodeURIComponent(JSON.stringify(data));
+  }
+  location.href = url;
+}
+
+// Обычные ссылки между страницами игры тоже передают данные
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href]');
+  if (!IS_FILE || !a || e.defaultPrevented) return;
+  const href = a.getAttribute('href');
+  if (!/^(index|levels|game|rating)\.html(\?.*)?$/.test(href)) return;
+  e.preventDefault();
+  go(href);
+});
