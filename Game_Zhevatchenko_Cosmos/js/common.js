@@ -1,4 +1,4 @@
-const MODULE = 'Game_LastName_GameTitle';
+const MODULE = 'Game_Zhevatchenko_Cosmos';
 const TITLE  = 'Космос';
 
 const CFG = {

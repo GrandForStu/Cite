@@ -20,6 +20,17 @@ const PLANETS = [
   { n: 'Нептун',   c1: '#7aa8ff', c2: '#243a9c', r: 38 }
 ];
 let lastTarget = null;
+function fieldSize(arena, extra) {
+  const availH = Math.max(300, innerHeight - arena.getBoundingClientRect().top - extra - 30);
+  const availW = document.documentElement.clientWidth - (innerWidth < 600 ? 30 : 54);
+  const ratio = Math.min(2.6, Math.max(1.25, availW / availH));
+  const W = ratio > 800 / 420 ? Math.round(420 * ratio) : 800;
+  const H = ratio > 800 / 420 ? 420 : Math.round(800 / ratio);
+  arena.style.maxWidth = Math.round(availH * W / H + 14) + 'px';
+  arena.style.margin = '0 auto';
+  return { W, H };
+}
+
 const starsSvg = (n, W = 800, H = 420) => Array.from({ length: n }, () =>
   `<circle cx="${Math.round(Math.random() * W)}" cy="${Math.round(Math.random() * H)}" r="${(0.5 + Math.random() * 1.2).toFixed(1)}" fill="#fff" opacity="${(0.3 + Math.random() * 0.6).toFixed(2)}"/>`).join('');
 
@@ -154,23 +165,23 @@ const LEVELS = [
   },
   {
     mount(arena, L, api) {
-      const W = 800, H = 420, R_SHIP = 11, R_BEACON = 20, R_HIT = R_BEACON + 8;
+      const { W, H } = fieldSize(arena, 55), R_SHIP = 11, R_BEACON = 20, R_HIT = R_BEACON + 8;
       const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-      const ship0 = { x: 50, y: 90 + Math.random() * 260 };
+      const ship0 = { x: 50, y: 90 + Math.random() * (H - 160) };
       const slab = (W - 220) / L.beacons;
       let beacons = [];
       for (let tries = 0; tries < 200; tries++) {
         beacons = [];
         for (let i = 0; i < L.beacons; i++)
-          beacons.push({ x: 160 + i * slab + slab * (0.2 + Math.random() * 0.6), y: 85 + Math.random() * 285 });
+          beacons.push({ x: 160 + i * slab + slab * (0.2 + Math.random() * 0.6), y: 85 + Math.random() * (H - 135) });
         if (beacons.every((b, i) => dist(b, ship0) > 120 && beacons.every((c, j) => i === j || dist(b, c) > 110))) break;
       }
       const seq = shuffle(beacons);
       const looks = shuffle(PLANETS).slice(0, seq.length);
       const rocks = [];
       for (let tries = 0; rocks.length < L.rocks && tries < 300; tries++) {
-        const r = 14 + Math.random() * 12, c = { x: 100 + Math.random() * 640, y: 70 + Math.random() * 330, r };
+        const r = 14 + Math.random() * 12, c = { x: 100 + Math.random() * (W - 160), y: 70 + Math.random() * (H - 90), r };
         if (dist(c, ship0) < 80 + r) continue;
         if (beacons.some(b => dist(c, b) < R_HIT + r + 22)) continue;
         if (rocks.some(o => dist(c, o) < o.r + r + 20)) continue;
@@ -204,7 +215,7 @@ const LEVELS = [
             <radialGradient id="rk" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8a8f9c"/><stop offset="1" stop-color="#4a4e5a"/></radialGradient>
             <linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbd0"/><stop offset=".4" stop-color="#ffb02e"/><stop offset="1" stop-color="#ff3b0a" stop-opacity="0"/></linearGradient>
           </defs>
-          ${starsSvg(70)}
+          ${starsSvg(Math.round(W * H / 4800), W, H)}
           ${rocks.map(rockSvg).join('')}
           ${seq.map(beaconSvg).join('')}
           <polyline class="trail" id="trail" points=""/>
@@ -352,15 +363,15 @@ const LEVELS = [
   },
   {
     mount(arena, L, api) {
-      const W = 800, H = 420, R_SHIP = 8, R_FIN = 26, SIZE = 0.11;
+      const { W, H } = fieldSize(arena, 0), R_SHIP = 8, R_FIN = 26, SIZE = 0.11;
       const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-      const start = { x: 50, y: 100 + Math.random() * 220 };
-      const fin   = { x: 735, y: 90 + Math.random() * 240 };
+      const start = { x: 50, y: 100 + Math.random() * (H - 200) };
+      const fin   = { x: W - 65, y: 90 + Math.random() * (H - 180) };
 
       const planets = [];
       for (const p of shuffle(PLANETS).slice(0, L.planets)) {
         for (let tries = 0; tries < 200; tries++) {
-          const r = p.r * 1.1, c = { x: 170 + Math.random() * 450, y: 60 + Math.random() * 300, r, look: p };
+          const r = p.r * 1.1, c = { x: 170 + Math.random() * (W - 350), y: 60 + Math.random() * (H - 120), r, look: p };
           if (dist(c, start) < r + 90 || dist(c, fin) < r + 90) continue;
           if (planets.some(o => dist(c, o) < o.r + r + 70)) continue;
           planets.push(c); break;
@@ -368,7 +379,7 @@ const LEVELS = [
       }
       const asts = [];
       for (let tries = 0; asts.length < L.rocks && tries < 400; tries++) {
-        const r = 12 + Math.random() * 8, a = { x: 80 + Math.random() * 640, y: 40 + Math.random() * 340, r };
+        const r = 12 + Math.random() * 8, a = { x: 80 + Math.random() * (W - 160), y: 40 + Math.random() * (H - 80), r };
         if (dist(a, start) < 110 || dist(a, fin) < 110) continue;
         if (planets.some(o => dist(a, o) < o.r + r + 25)) continue;
         if (asts.some(o => dist(a, o) < o.r + r + 20)) continue;
@@ -395,7 +406,7 @@ const LEVELS = [
             <radialGradient id="rk" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8a8f9c"/><stop offset="1" stop-color="#4a4e5a"/></radialGradient>
             <linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbd0"/><stop offset=".4" stop-color="#ffb02e"/><stop offset="1" stop-color="#ff3b0a" stop-opacity="0"/></linearGradient>
           </defs>
-          ${starsSvg(70)}
+          ${starsSvg(Math.round(W * H / 4800), W, H)}
           ${planets.map((c, k) => `<circle class="planet" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${c.r.toFixed(1)}" fill="url(#pg${k})"/>`).join('')}
           ${asts.map(rockSvg).join('')}
           <g class="finish"><circle class="fin-ring" cx="${fin.x.toFixed(1)}" cy="${fin.y.toFixed(1)}" r="30"/>
@@ -441,7 +452,7 @@ const LEVELS = [
 
       function relocate(a) {
         for (let tries = 0; tries < 300; tries++) {
-          const c = { x: 80 + Math.random() * 640, y: 40 + Math.random() * 340 };
+          const c = { x: 80 + Math.random() * (W - 160), y: 40 + Math.random() * (H - 80) };
           if (dist(c, pos) < 150 || dist(c, mouse) < 80 || dist(c, fin) < 90) continue;
           if (planets.some(o => dist(c, o) < o.r + a.r + 15)) continue;
           Object.assign(a, c); return;
@@ -552,7 +563,8 @@ function nextRound() {
   runCleanups();
   locked = false; clockHidden = false; paused = false;
   const arena = $('arena');
-  arena.className = 'arena'; arena.innerHTML = ''; arena.style.height = '';
+  arena.className = 'arena'; arena.innerHTML = ''; arena.style.height = arena.style.maxWidth = arena.style.margin = '';
+  document.body.classList.toggle('compact', li > 0);
   document.body.classList.add('wide');
   $('question').textContent = LEVELS[li].mount(arena, lvl(), api);
   hud();

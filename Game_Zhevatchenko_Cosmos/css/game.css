@@ -78,7 +78,10 @@ body.wide .hud, body.wide .question { max-width: 868px; margin-left: auto; margi
 .night .btn.startbtn { background: #b8860b; border-color: #ffd84a; }
 .night .btn.startbtn:hover { background: #d9a31a; }
 
-.arena.space:not(.big) { width: 100%; max-width: max(600px, calc((100vh - 270px) * 1.9)); margin: 0 auto; }
+.arena.space:not(.big) { width: 100%; }
+body.compact .wrap { padding-top: 8px; padding-bottom: 8px; }
+body.compact .hud { margin-bottom: 6px; padding: 6px 14px; }
+body.compact .question { margin: 2px 4px 6px; font-size: .95em; min-height: 1.3em; }
 
 @media (max-width: 600px) {
   body.wide .wrap { padding-left: 8px; padding-right: 8px; }
