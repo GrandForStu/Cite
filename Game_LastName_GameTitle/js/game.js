@@ -89,7 +89,22 @@ const LEVELS = [
       raf = requestAnimationFrame(frame);
 
       let goNext = null, nextDelay = 0;
-      api.pause(true);   // пока не нажат «СТАРТ», время уровня не идёт
+      api.pause(true);
+      const corner = arena.querySelector('.corner'), goal = arena.querySelector('.target');
+      const placeClock = () => {
+        corner.style.top = '';
+        const c = corner.getBoundingClientRect();
+        const hit = [...goal.querySelectorAll('.tlabel, .tvalue, .hint')].some(el => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const t = range.getBoundingClientRect();
+          return t.right + 8 > c.left && t.left < c.right + 8 && t.bottom + 4 > c.top && t.top < c.bottom + 4;
+        });
+        if (hit) corner.style.top = (goal.offsetTop + goal.offsetHeight + 8) + 'px';
+      };
+      const watcher = new ResizeObserver(placeClock);
+      [arena, corner, goal].forEach(el => watcher.observe(el));
+      api.cleanup(() => watcher.disconnect());
       function start() {
         if (t0 !== null) return;
         api.pause(false);
@@ -110,7 +125,7 @@ const LEVELS = [
           : abs <= L.tol * 0.35 ? 'В точку!' : good ? 'Засчитано' : err < 0 ? 'Слишком рано' : 'Слишком поздно';
         verdict.textContent = `${word} · цель ${target} с · отклонение ${err > 0 ? '+' : ''}${err.toFixed(3)} с`;
         api.answer(good, good ? 1 - abs / L.tol : 0, 2300, next => {
-          // небольшая пауза, чтобы двойное нажатие не пропустило результат
+
           nextDelay = setTimeout(() => {
             goNext = next;
             startBtn.textContent = 'СЛЕДУЮЩИЙ РАУНД (пробел)';
@@ -221,7 +236,7 @@ const LEVELS = [
       };
       setShip(ship0.x, ship0.y, heading); mark(); setFuel();
       const speedEl = $('speed'), speedVal = $('speedVal'), astEls = [...arena.querySelectorAll('.ast')];
-      let k = 1;   // множитель базовой скорости; минимум 0.35 — остановиться нельзя
+      let k = 1;
       const setSpeed = v => { k = Math.min(2, Math.max(0.35, v)); speedEl.value = k; speedVal.textContent = '×' + k.toFixed(2); };
       speedEl.addEventListener('input', () => setSpeed(+speedEl.value));
       const onKey = e => {
@@ -279,7 +294,7 @@ const LEVELS = [
           o.x += o.vx * dt; o.y += o.vy * dt;
           if (o.x < o.r) o.vx = Math.abs(o.vx); else if (o.x > W - o.r) o.vx = -Math.abs(o.vx);
           if (o.y < o.r) o.vy = Math.abs(o.vy); else if (o.y > H - o.r) o.vy = -Math.abs(o.vy);
-          // пока ракета на старте, астероиды отскакивают от стартовой зоны
+
           const d = dist(o, ship0) || 1;
           if (state !== 'flying' && d < o.r + 50) {
             const nx = (o.x - ship0.x) / d, ny = (o.y - ship0.y) / d, dot = o.vx * nx + o.vy * ny;
@@ -296,7 +311,7 @@ const LEVELS = [
           moveRocks(dt);
           if (state === 'flying') {
             const total = cum[cum.length - 1];
-            flown = Math.min(total, flown + 110 * L.speed * k * dt);   // базовая скорость × выбор игрока
+            flown = Math.min(total, flown + 110 * L.speed * k * dt);
             while (seg < cum.length - 1 && cum[seg] < flown) seg++;
             const a = path[seg - 1], b = path[seg], f = (flown - cum[seg - 1]) / ((cum[seg] - cum[seg - 1]) || 1);
             pos = { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
@@ -304,7 +319,7 @@ const LEVELS = [
             if (dx || dy) heading += (((Math.atan2(dx, -dy) * 180 / Math.PI - heading + 540) % 360) - 180) * 0.2;
             setShip(pos.x, pos.y, heading);
           }
-          // астероид ломает ракету и в полёте, и на старте
+
           if (rocks.some(o => dist(pos, o) < o.r + R_SHIP)) crash(pos);
           else if (state === 'flying' && flown >= cum[cum.length - 1]) arrive(fuelOut);
         }
@@ -362,7 +377,7 @@ const LEVELS = [
         asts.push(a);
       }
       const letters = shuffle([...'QWERASDFZXC']);
-      asts.forEach(a => { a.key = letters.pop(); a.off = 0; });   // off > 0 — астероид сбит или ещё появляется
+      asts.forEach(a => { a.key = letters.pop(); a.off = 0; });
       const rockSvg = a => {
         let pts = '';
         for (let k = 0; k < 9; k++) {
@@ -411,7 +426,7 @@ const LEVELS = [
         asts.forEach((a, i) => {
           astEls[i].setAttribute('transform', `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)})`);
           astEls[i].firstElementChild.setAttribute('transform', `rotate(${a.rot.toFixed(0)})`);
-          // сбитый не виден, появляющийся полупрозрачен и пока безопасен
+
           astEls[i].style.opacity = a.off > 0.8 ? 0 : a.off > 0 ? 0.35 : 1;
         });
         thrustFill.style.width = (100 * k) + '%';
@@ -437,7 +452,7 @@ const LEVELS = [
         const a = asts.find(x => x.off <= 0 && e.code === 'Key' + x.key);
         if (!a) return;
         relocate(a);
-        a.off = 3.8;   // 3 с его нет, ещё 0,8 с он проявляется на новом месте
+        a.off = 3.8;
       };
       document.addEventListener('keydown', onKey);
 
@@ -538,7 +553,7 @@ function nextRound() {
   locked = false; clockHidden = false; paused = false;
   const arena = $('arena');
   arena.className = 'arena'; arena.innerHTML = ''; arena.style.height = '';
-  document.body.classList.toggle('wide', li === 0);
+  document.body.classList.add('wide');
   $('question').textContent = LEVELS[li].mount(arena, lvl(), api);
   hud();
 }
@@ -552,10 +567,10 @@ function onAnswer(right, acc = 1, delay = 600, wait) {
   arena.classList.remove('ok', 'bad'); void arena.offsetWidth;
   arena.classList.add(right ? 'ok' : 'bad');
   ri++; hud();
-  // Если уровень просит ждать кнопку: время уровня стоит, новый раунд начинается по «СТАРТ»
+
   if (wait && ri < L.rounds) {
     paused = true;
-    wait(() => { if (running) { nextRound(); $('start').click(); } });   // новый раунд и сразу таймер
+    wait(() => { if (running) { nextRound(); $('start').click(); } });
   } else {
     setTimeout(() => { if (running) ri >= L.rounds ? endLevel('done') : nextRound(); }, delay);
   }

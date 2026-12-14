@@ -17,7 +17,6 @@
     <h1 id="title"></h1>
     <p class="lead">3 уровня. Чем выше уровень, тем быстрее и дороже. Верный ответ даёт баллы, ошибка — штраф.
        На каждом уровне ограничено время, Esc завершает уровень. Следующий уровень открывается после успешного прохождения предыдущего.</p>
-    <!-- Мини-авторизация -->
     <form id="form">
       <input type="text" id="name" maxlength="15" placeholder="Ваше имя" autocomplete="off">
       <button class="btn" id="play" type="submit">Играть</button>
@@ -27,32 +26,8 @@
   </section>
 </main>
 
-
 <script src="js/common.js"></script>
-<script>renderSiteBar();</script>
 <script src="js/scene.js"></script>
-<script>
-document.getElementById('title').textContent = TITLE;
-const input = document.getElementById('name');
-input.value = Store.get('player', '') || '';
-
-
-/* ================= ЗАПУСК ПО КНОПКЕ «ИГРАТЬ» ================= */
-let launching = false;
-document.getElementById('form').addEventListener('submit', e => {
-  e.preventDefault();
-  if (launching) return;
-  const name = input.value.trim();
-  if (name.length < 2) { document.getElementById('err').textContent = 'Введите имя (минимум 2 символа)'; return; }
-  launching = true;
-  Store.set('player', name);   // запоминаем игрока
-  Store.del('last');           // сбрасываем прошлый результат
-  document.getElementById('play').disabled = true;
-  document.getElementById('err').textContent = '';
-  document.body.classList.add('ignite');                              // огонь сильнее, ракета дрожит
-  setTimeout(() => document.body.classList.add('fly'), 1100);         // взлёт
-  setTimeout(() => { go('levels.html'); }, 4000);         // ракета улетела — выбор уровня
-});
-</script>
+<script src="js/index.js"></script>
 </body>
 </html>

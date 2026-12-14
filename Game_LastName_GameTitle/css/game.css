@@ -23,7 +23,7 @@
 
 .space-svg.draw { touch-action: none; cursor: crosshair; user-select: none; }
 .ship { cursor: grab; }
-.trail { fill: none; stroke: #6fe3d0; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray:4 6;
+.trail { fill: none; stroke: #6fe3d0; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 7;
          filter: drop-shadow(0 0 4px rgba(111, 227, 208, .8)); pointer-events: none; }
 .rock { fill: url(#rk); stroke: #2b2f3a; stroke-width: 2; }
 .beacon .ring { fill: none; stroke: rgba(255, 255, 255, .25); stroke-width: 1.5; stroke-dasharray: 3 4; transform-box: fill-box; transform-origin: center; }
@@ -77,3 +77,10 @@ body.wide .hud, body.wide .question { max-width: 868px; margin-left: auto; margi
 .stopbtn[hidden] { display: none; }
 .night .btn.startbtn { background: #b8860b; border-color: #ffd84a; }
 .night .btn.startbtn:hover { background: #d9a31a; }
+
+.arena.space:not(.big) { width: 100%; max-width: max(600px, calc((100vh - 270px) * 1.9)); margin: 0 auto; }
+
+@media (max-width: 600px) {
+  body.wide .wrap { padding-left: 8px; padding-right: 8px; }
+  .arena.big .stopbtn { width: 86%; left: 7%; }
+}

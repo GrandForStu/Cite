@@ -1,16 +1,13 @@
-/* Ночная заставка: дождь, ракета, взлёт по кнопке «Играть» */
-@property --f { syntax: '<number>'; inherits: true; initial-value: 0.14; }  /* сила огня */
+@property --f { syntax: '<number>'; inherits: true; initial-value: 0.14; }
 
-body.night { margin: 0; min-height: 100vh; overflow: hidden; background: #1d2b3b; color: #e9eef6; }
+body.night { margin: 0; min-height: 100vh; overflow: hidden; background: #1d2b3b; color: #e8eef6; }
 
-/* Верхняя полоса */
 .night .sitebar { position: relative; z-index: 3; min-height: 77px; background: linear-gradient(#26130c, #0a1220); border-bottom: 0; color: #dfe7f1; }
 .night .sitebar li a:hover, .night .sitebar li a.cur { background: #00685A; color: #fff; }
 
-/* Панель с формой */
 .stage { position: relative; z-index: 2; padding-top: 58px; }
 .panel {
-  /* как в макете (1440×1024): верх 135px, ширина ≈58% окна, по центру; на низких окнах не налезает на ракету */
+
   width: clamp(320px, 57.7vw, 1100px); min-height: clamp(260px, calc(100vh - 383px), 404px); margin: 0 auto; padding: 28px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
   background: rgba(33, 36, 49, .9); border: 7px solid #1a1619; border-radius: 22px;
@@ -26,7 +23,6 @@ body.night { margin: 0; min-height: 100vh; overflow: hidden; background: #1d2b3b
 .panel .error { width: 100%; min-height: 1.4em; margin: 6px 0 0; color: #ff8a80; }
 .panel .link { color: #7fd6c8; }
 
-/* Земля и свечение от двигателя на земле: пульсирует (огонь то сильнее, то слабее) */
 .ground { position: fixed; left: 0; right: 0; bottom: 0; height: 21px; background: #05050f; z-index: 2; }
 .glow {
   position: fixed; left: 50%; bottom: 0; width: 240px; height: 52px; margin-left: -120px;
@@ -44,16 +40,14 @@ body.night { margin: 0; min-height: 100vh; overflow: hidden; background: #1d2b3b
   100% { opacity: .55; transform: scale(.9); }
 }
 
-/* Ракета */
 .rocket {
   position: fixed; left: calc(50% - 56px); bottom: 21px; width: 112px; height: 187px; z-index: 1;
   transition: --f .9s ease-out;
 }
 .rocket svg { display: block; }
-.shake { position: absolute; inset: 0; }   /* внутренняя обёртка: дрожание отдельно от взлёта */
+.shake { position: absolute; inset: 0; }
 .fly .shake { animation: none; }
 
-/* Огонь: --f — сила (длина), flicker — быстрое мерцание, breathe — медленные «вдохи» */
 .flame {
   position: absolute; left: 50%; top: 182px; margin-left: -15px; transform-origin: 50% 0;
   animation: flicker .3s ease-in-out infinite, breathe 2.6s ease-in-out infinite;
@@ -66,10 +60,8 @@ body.night { margin: 0; min-height: 100vh; overflow: hidden; background: #1d2b3b
 }
 @keyframes breathe { 0%, 100% { opacity: .75; } 40% { opacity: 1; } 70% { opacity: .85; } }
 
-/* Дождь */
 #rain { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 
-/* ---- Запуск: 1) ignite — огонь усиливается, ракета дрожит; 2) fly — взлёт ---- */
 .ignite .rocket { --f: .9; }
 .ignite .shake  { animation: rumble .07s linear infinite alternate; }
 .ignite .glow   { width: 420px; height: 90px; margin-left: -210px; animation-duration: .4s; }
@@ -85,26 +77,23 @@ body.night { margin: 0; min-height: 100vh; overflow: hidden; background: #1d2b3b
 
 @media (prefers-reduced-motion: reduce) { .glow, .flame { animation: none; } }
 
-/* Низкие окна: плотнее, чтобы плашка не доставала до ракеты */
 @media (max-height: 780px) {
   .panel { padding: 14px 28px; }
   .panel h1 { font-size: 30px; }
   .panel .lead { margin-bottom: 10px; font-size: .88em; }
 }
 
-/* ---- Лампа сопла и остановка двигателя (рейтинг) ---- */
 .lamp { fill: #ffff00; transition: fill 1.2s; }
 .engine .rocket { --f: .9; }
 .engine .shake  { animation: rumble .07s linear infinite alternate; }
 .engine .glow   { width: 420px; height: 90px; margin-left: -210px; animation-duration: .4s; }
-/* off: дрожь прекращается, огонь и свечение гаснут, лампа тускнеет */
+
 .off .shake { animation: none; }
 .off .rocket { --f: 0; }
 .off .flame { animation: none; opacity: 0; transform: scaleY(0); transition: opacity .6s; }
 .off .glow  { opacity: 0 !important; animation: none; width: 240px; height: 52px; margin-left: -120px; }
 .off .lamp  { fill: #4a4420; }
 
-/* ---- Рейтинг в ночном оформлении (блоки те же, что и раньше) ---- */
 body.night.scroll { overflow-x: hidden; overflow-y: auto; }
 .night .wrap { position: relative; z-index: 2; padding-top: 24px; padding-bottom: 60px; }
 .night .card {
@@ -118,13 +107,11 @@ body.night.scroll { overflow-x: hidden; overflow-y: auto; }
 .night .gnav a { background: rgba(33, 36, 49, .94); border: 2px solid #1a1619; color: #e8eef6; }
 .night .gnav a:hover, .night .gnav a.cur { background: #00685A; color: #fff; }
 
-/* ---- Карточки уровней в ночном стиле ---- */
 .night .lvl { background: #1f2331; border-color: #3a4560; color: #e8eef6; }
 .night .lvl.passed { border-color: var(--ok); background: #12301f; }
 .night .lvl.soon, .night .lvl.locked { opacity: .5; cursor: not-allowed; }
 .lvl.soon .lvl-num { background: #888; }
 
-/* ---- Дальний город и туман (заставка и рейтинг) ---- */
 .city { position: fixed; left: -8px; bottom: 19px; width: calc(100% + 16px); height: 130px; z-index: 0; opacity: .75; filter: blur(3px); pointer-events: none; }
 .fog { position: fixed; left: -25%; right: -25%; bottom: 0; height: 75vh; z-index: 0; pointer-events: none; filter: blur(18px);
   background:
@@ -136,8 +123,6 @@ body.night.scroll { overflow-x: hidden; overflow-y: auto; }
 .fog.far { height: 100vh; opacity: .7; animation-duration: 37s; animation-direction: alternate-reverse; }
 @keyframes drift { from { transform: translateX(-8%); } to { transform: translateX(8%); } }
 
-/* ---- Выбор уровня: ракета в центре поднимается в облака ---- */
-/* высокий «задник»: внизу ночное небо, выше облака, наверху сплошная белизна; медленно едет вниз и замирает */
 .clouds { position: fixed; left: 0; right: 0; top: 0; height: 300vh; z-index: 0; pointer-events: none;
   background:
     radial-gradient(ellipse 30% 7% at 20% 47%, #fff, transparent 72%), radial-gradient(ellipse 36% 8% at 72% 52%, #dbe3ee, transparent 72%),
@@ -149,12 +134,12 @@ body.night.scroll { overflow-x: hidden; overflow-y: auto; }
 .sky .ground, .sky .glow { display: none; }
 .sky .rocket { bottom: calc(50% - 93px); --f: 1.1; }
 .sky .shake { animation: rumble .09s linear infinite alternate; }
-/* меню полупрозрачное, чтобы ракета была видна сквозь него */
+
 .sky .wrap .card { background: rgba(26, 29, 42, .7); }
 .sky .lvl { background: rgba(31, 35, 49, .55); }
 .sky .lvl.passed { background: rgba(18, 48, 31, .6); }
 .sky .card .muted { color: #e0e6ef; }
-/* выбран уровень: фон замирает, ракета улетает сама вверх ПОД меню */
+
 .sky.launch .clouds { animation-play-state: paused; }
 .sky.launch .shake { animation: none; }
 .sky.launch .lvl { animation: none; pointer-events: none; }

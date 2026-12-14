@@ -1,5 +1,3 @@
-/* Ночная сцена: ракета, дождь, земля и свечение двигателя.
-   Подключается на заставке (index.html) и в рейтинге (rating.html). */
 (function () {
   document.body.insertAdjacentHTML('beforeend', `
 <div class="rocket" id="rocket"><div class="shake">
@@ -18,7 +16,6 @@
 <div class="glow"></div>
 <div class="ground"></div>`);
 
-// Дальний город и туман (на выборе уровня их нет: ракета уже в воздухе)
 const sky = document.body.classList.contains('sky');
 if (!sky) {
   const row = (color, minH, maxH, lit) => {
@@ -38,11 +35,10 @@ if (!sky) {
      <div class="fog far"></div><div class="fog"></div>`);
 }
 
-/* ================= ДОЖДЬ (canvas) ================= */
 const cv = document.getElementById('rain'), ctx = cv.getContext('2d');
 const rocketNode = document.getElementById('rocketSvg');
-const DIR = { x: -0.42, y: 0.91 };   // куда падает дождь (вниз-влево)
-const GROUND = document.body.classList.contains('sky') ? 0 : 21;                   // высота нижней полосы
+const DIR = { x: -0.42, y: 0.91 };
+const GROUND = document.body.classList.contains('sky') ? 0 : 21;
 let W, H, drops = [], sparks = [];
 
 function newDrop(anywhere) {
@@ -54,25 +50,23 @@ function resize() {
   W = innerWidth; H = innerHeight;
   cv.width = W * dpr; cv.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const n = Math.round(W * H / 3200);                 // густота дождя
+  const n = Math.round(W * H / 3200);
   while (drops.length < n) drops.push(newDrop(true));
   drops.length = n;
 }
 
-// Силуэт для проверки попаданий строится из тех же <path class="hit">, что нарисованы в SVG
 const hitPath = new Path2D();
 rocketNode.querySelectorAll('.hit').forEach(p => hitPath.addPath(new Path2D(p.getAttribute('d'))));
 const hitCtx = document.createElement('canvas').getContext('2d');
-const VB = { x: 63, y: 40, w: 305, h: 510 };          // viewBox ракеты
+const VB = { x: 63, y: 40, w: 305, h: 510 };
 
-function rocketHit(x, y, r) {                          // r — положение SVG на экране (ракета может лететь)
+function rocketHit(x, y, r) {
   const vx = VB.x + (x - r.left) * VB.w / r.width;
   const vy = VB.y + (y - r.top)  * VB.h / r.height;
   if (vx < VB.x || vx > VB.x + VB.w || vy < VB.y || vy > VB.y + VB.h) return false;
   return hitCtx.isPointInPath(hitPath, vx, vy);
 }
 
-// «Отскок»: веер брызг вверх, в сторону от поверхности (side: -1 слева, 1 справа, 0 земля)
 function splash(x, y, n, side) {
   for (let i = 0; i < n; i++) {
     const ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, sp = 70 + Math.random() * 130;
@@ -82,15 +76,15 @@ function splash(x, y, n, side) {
 }
 
 let last = performance.now();
-let climb = sky ? 700 : 0;                           // добавочная скорость дождя по y
+let climb = sky ? 700 : 0;
 function frame(t) {
   const dt = Math.min((t - last) / 1000, 0.05); last = t;
-  // на выборе уровня дождь несётся вниз быстрее — это скорость ракеты; после старта камера «отстаёт», и добавка гаснет
+
   const target = sky && !document.body.classList.contains('launch') ? 700 : 0;
   climb += (target - climb) * Math.min(1, dt * 5);
   ctx.clearRect(0, 0, W, H);
   ctx.lineCap = 'round'; ctx.lineWidth = 1.2;
-  const r = rocketNode.getBoundingClientRect();        // ракета может лететь — берём позицию каждый кадр
+  const r = rocketNode.getBoundingClientRect();
 
   for (const d of drops) {
     d.x += DIR.x * d.v * dt; d.y += (DIR.y * d.v + climb) * dt;
@@ -100,12 +94,12 @@ function frame(t) {
     }
     if (d.y > H - GROUND) { if (!sky) splash(d.x, H - GROUND, 1 + (Math.random() * 2 | 0), 0); Object.assign(d, newDrop(false)); continue; }
     if (d.x < -30) { Object.assign(d, newDrop(false)); continue; }
-    ctx.strokeStyle = sky ? `rgba(95,135,185,${d.a + 0.25})` : `rgba(150,185,220,${d.a})`;   // темнее, чтобы был виден на белом
+    ctx.strokeStyle = sky ? `rgba(95,135,185,${d.a + 0.25})` : `rgba(150,185,220,${d.a})`;
     ctx.beginPath(); ctx.moveTo(d.x, d.y); const vx = DIR.x * d.v, vy = DIR.y * d.v + climb, k = d.len * (1 + climb / 900) / Math.hypot(vx, vy);
     ctx.lineTo(d.x - vx * k, d.y - vy * k); ctx.stroke();
   }
 
-  for (let i = sparks.length - 1; i >= 0; i--) {      // брызги: летят, падают и гаснут
+  for (let i = sparks.length - 1; i >= 0; i--) {
     const s = sparks[i]; s.life += dt;
     if (s.life > s.max) { sparks.splice(i, 1); continue; }
     s.vy += 500 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
@@ -118,8 +112,6 @@ resize();
 addEventListener('resize', resize);
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(frame);
 
-  // Двигатель: страница стартует с классом "engine" (сильное свечение, дрожь),
-  // через delay мс добавляется "off" — мотор гаснет (CSS плавно убирает свечение, огонь и свет лампы)
   window.engineShutdown = function (delay) {
     const off = () => document.body.classList.add('off');
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) off();
