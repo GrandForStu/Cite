@@ -146,3 +146,5 @@ body.night.scroll { overflow-x: hidden; overflow-y: auto; }
 .sky.launch .rocket { --f: 1.8; transform: translateY(calc(-50vh - 260px)); transition: --f .4s, transform 1.4s cubic-bezier(.55, 0, .85, .6); }
 
 @media (prefers-reduced-motion: reduce) { .fog, .clouds, .sky .shake { animation: none; } }
+
+body.night:not(.scroll), body.night.engine { background: #070c1c; }
